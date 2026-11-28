@@ -40,11 +40,11 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 5: Host registry and the two stable adapters
 
-- [ ] Tests: Task 2 snapshots unchanged; `getHost`/`listHosts`; merge of two specs with the same path; `isSafeRootPath` accepts adapter roots and rejects `../x`
-- [ ] Reuse: `upsertBlock`, `frameworkFiles`, `pluginFiles`, `mergeClaudeSettings`, `mergeCursorHooks`, `withoutGate`. No copies
-- [ ] Contract: `HostAdapter` matches design.md Data Model
-- [ ] Edge cases: claude-code and cursor hook commands stay without `--host`
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: Task 2 snapshots unchanged; `getHost`/`listHosts`; merge of two specs with the same path; `isSafeRootPath` accepts adapter roots and rejects `../x`
+- [x] Reuse: `upsertBlock`, `frameworkFiles`, `pluginFiles`, `mergeClaudeSettings`, `mergeCursorHooks`, `withoutGate`. No copies
+- [x] Contract: `HostAdapter` matches design.md Data Model
+- [x] Edge cases: claude-code and cursor hook commands stay without `--host`
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 6: `init --hosts`, `hosts:` in manifest, upgrade migration
 
