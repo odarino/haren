@@ -94,3 +94,7 @@
 {"type":"commit","module":"multi-host","repo":"default","sha":"db00d5c","timestamp":"2026-11-28T17:20:13.252Z"}
 {"type":"feature-status","module":"multi-host","feature":"gate-host-arg","from":"in-progress","to":"evaluating","timestamp":"2026-11-28T17:20:13.273Z"}
 {"type":"feature-ready","module":"multi-host","phase":"implement","feature":"gate-host-arg","timestamp":"2026-11-28T17:20:13.298Z"}
+{"type":"feature-status","module":"multi-host","feature":"codex-qwen-adapters","from":"pending","to":"in-progress","timestamp":"2026-11-28T17:22:00.832Z"}
+{"type":"commit","module":"multi-host","repo":"default","sha":"bd7547e","timestamp":"2026-11-28T17:22:00.853Z"}
+{"type":"feature-status","module":"multi-host","feature":"codex-qwen-adapters","from":"in-progress","to":"evaluating","timestamp":"2026-11-28T17:22:00.875Z"}
+{"type":"feature-ready","module":"multi-host","phase":"implement","feature":"codex-qwen-adapters","timestamp":"2026-11-28T17:22:00.899Z"}

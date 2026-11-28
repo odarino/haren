@@ -48,7 +48,7 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 6: `init --hosts`, `hosts:` in manifest, upgrade migration
 
-- [ ] Tests: `--hosts codex` without flag fails and prints `haren experimental enable multi-host`; `--editor both` = `--hosts claude-code,cursor`; unknown host fails with list; upgrade of a 1.7.0 workspace writes `hosts:` and changes no host file except template updates — changed: no experimental host exists yet in this task, so the flag check is tested with a fake experimental adapter (resolveHosts); a CLI test with `codex` is added in Task 9
+- [x] Tests: `--hosts codex` without flag fails and prints `haren experimental enable multi-host`; `--editor both` = `--hosts claude-code,cursor`; unknown host fails with list; upgrade of a 1.7.0 workspace writes `hosts:` and changes no host file except template updates (CLI test with `codex` added in Task 9: `__tests__/hosts/codex.test.ts`)
 - [x] Contract: `hosts:` written in manifest.yaml by init and upgrade
 - [x] Edge cases: both `--editor` and `--hosts` given → error; empty list → error
 - [x] Quality: lint, type check and the full test suite pass
@@ -67,10 +67,10 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 9: Codex and Qwen Code adapters (level 3)
 
-- [ ] Tests: file list per adapter; TOML agent output parses (`Bun.TOML.parse`) and keeps `"""`/backslashes in the body; `.codex/hooks.json` and `.qwen/settings.json` merge keeps user hooks and replaces an old haren entry; `exec()` argv matches the design table
-- [ ] Reuse: `skillFiles`, `claudeStyleHook`, `parseJson`, `withoutGate`
-- [ ] Contract: hook command `bun <haren>/hooks/brainstorm-gate.ts --host <id>`
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: file list per adapter; TOML agent output parses (`Bun.TOML.parse`) and keeps `"""`/backslashes in the body; `.codex/hooks.json` and `.qwen/settings.json` merge keeps user hooks and replaces an old haren entry; `exec()` argv matches the design table
+- [x] Reuse: `skillFiles`, `claudeStyleHook`, `parseJson`, `withoutGate` (through `mergeClaudeStyleHook`)
+- [x] Contract: hook command `bun <haren>/hooks/brainstorm-gate.ts --host <id>`
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 10: OpenCode and Kimi Code adapters (level 2), exec for all, portal lists, docs
 
