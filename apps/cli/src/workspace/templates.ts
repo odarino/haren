@@ -186,6 +186,8 @@ let deferAllow = false;
 
 function allow(): never {
   if (deferAllow) throw new AllowNext();
+  // Claude-protocol hosts named by --host parse stdout JSON against their own schema: print nothing.
+  if (quietHost) process.exit(0);
   console.log(JSON.stringify({
     allow: true,           // Claude Code
     permission: "allow",   // Cursor
@@ -199,6 +201,13 @@ let source: "claude" | "cursor" | "unknown" = "unknown";
 // --host <id> in the hook command names the host exactly. Hosts with a
 // Claude-style hook API (exit 2 + stderr) use the Claude output path.
 const CLAUDE_STYLE_HOSTS = ["claude-code", "codex", "qwen-code"];
+// codex and qwen-code: allow = exit 0 with no stdout, deny = exit 2 with stderr only.
+const QUIET_HOSTS = ["codex", "qwen-code"];
+const quietHost = (() => {
+  const i = process.argv.indexOf("--host");
+  return i >= 0 && QUIET_HOSTS.includes(process.argv[i + 1] ?? "");
+})();
+
 function hostArg(): typeof source | null {
   const i = process.argv.indexOf("--host");
   const id = i >= 0 ? process.argv[i + 1] : undefined;
@@ -213,10 +222,12 @@ const SHELL_TOOLS = ["Bash", "run_shell_command"];
 
 // Codex apply_patch sends the patch text; its file headers (and Move to lines) name the targets.
 // Unreadable patch text gives no target: the normal gate path runs (no silent allow).
-function patchTargets(patch: unknown): string[] {
+function patchTargets(raw: unknown): string[] {
+  // The patch text can come as a string or as an argv array (["apply_patch", "<patch>"]).
+  const patch = Array.isArray(raw) ? raw.filter((x) => typeof x === "string").join("\\n") : raw;
   if (typeof patch !== "string") return [];
   const out: string[] = [];
-  for (const m of patch.matchAll(/^\\*\\*\\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm)) out.push(m[1].trim());
+  for (const m of patch.matchAll(/^[ \\t]*\\*\\*\\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\\r?$/gm)) out.push(m[1].trim());
   return out;
 }
 

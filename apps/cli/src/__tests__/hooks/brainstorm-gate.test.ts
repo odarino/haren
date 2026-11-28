@@ -470,6 +470,56 @@ describe("--host argument", () => {
     expect((await runHost(moved, "codex")).code).toBe(2);
   });
 
+  it("--host codex allows apply_patch into the haren folder (relative, absolute, argv form)", async () => {
+    await progress({ version: 2, modules: {} });
+    const patch = (p: string) => `*** Begin Patch\n*** Add File: ${p}\n+a\n*** End Patch`;
+    const payloads = [
+      { cwd: root, command: patch("haren/artifacts/x.md") },
+      { cwd: join(root, "haren"), command: patch("artifacts/x.md") },
+      { cwd: root, command: patch(join(harenDir, "artifacts", "x.md")) },
+      { cwd: root, command: ["apply_patch", patch("haren/artifacts/x.md")] },
+      { cwd: root, command: patch("haren/artifacts/x.md").replace(/\n/g, "\r\n") },
+    ];
+    for (const { cwd, command } of payloads) {
+      const r = await runHost(
+        { hook_event_name: "PreToolUse", cwd, tool_name: "apply_patch", tool_input: { command } },
+        "codex",
+      );
+      expect(r.code).toBe(0);
+    }
+    const out = await runHost(
+      {
+        hook_event_name: "PreToolUse",
+        cwd: root,
+        tool_name: "apply_patch",
+        tool_input: { command: patch("web/a.ts") },
+      },
+      "codex",
+    );
+    expect(out.code).toBe(2);
+  });
+
+  it("codex and qwen-code print nothing on stdout for allow and deny", async () => {
+    await progress({ version: 2, modules: {} });
+    for (const host of ["codex", "qwen-code"]) {
+      const ok = await runHost(edit("Edit", join(harenDir, "artifacts", "x.md")), host);
+      expect(ok.code).toBe(0);
+      expect(ok.out).toBe("");
+      const no = await runHost(
+        { hook_event_name: "PreToolUse", ...edit("write_file", join(root, "web", "a.ts")) },
+        host,
+      );
+      expect(no.code).toBe(2);
+      expect(no.out).toBe("");
+      expect(no.err).not.toBe("");
+    }
+    // Cursor and no --host keep the JSON on allow.
+    const cursor = await runHost(edit("Edit", join(harenDir, "x.md")), "cursor");
+    expect(JSON.parse(cursor.out).permission).toBe("allow");
+    const plain = await runHost(edit("Edit", join(harenDir, "x.md")));
+    expect(JSON.parse(plain.out).allow).toBe(true);
+  });
+
   it("an unreadable apply_patch does not allow silently", async () => {
     await progress({ version: 2, modules: {} });
     for (const tool_input of [{}, { command: "" }, { other: 3 }]) {
