@@ -90,3 +90,7 @@
 {"type":"commit","module":"multi-host","repo":"default","sha":"cb38253","timestamp":"2026-11-28T17:18:38.005Z"}
 {"type":"feature-status","module":"multi-host","feature":"agents-md-adapter","from":"in-progress","to":"evaluating","timestamp":"2026-11-28T17:18:38.027Z"}
 {"type":"feature-ready","module":"multi-host","phase":"implement","feature":"agents-md-adapter","timestamp":"2026-11-28T17:18:38.052Z"}
+{"type":"feature-status","module":"multi-host","feature":"gate-host-arg","from":"pending","to":"in-progress","timestamp":"2026-11-28T17:20:13.231Z"}
+{"type":"commit","module":"multi-host","repo":"default","sha":"db00d5c","timestamp":"2026-11-28T17:20:13.252Z"}
+{"type":"feature-status","module":"multi-host","feature":"gate-host-arg","from":"in-progress","to":"evaluating","timestamp":"2026-11-28T17:20:13.273Z"}
+{"type":"feature-ready","module":"multi-host","phase":"implement","feature":"gate-host-arg","timestamp":"2026-11-28T17:20:13.298Z"}

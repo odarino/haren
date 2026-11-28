@@ -61,9 +61,9 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 8: Gate script `--host` and Qwen tool names
 
-- [ ] Tests: `--host codex` blocks with exit 2 + stderr; `--host qwen-code` with `run_shell_command` and `write_file` payloads; no `--host` keeps Claude and Cursor behavior
-- [ ] Edge cases: unknown `--host` value falls back to the guess
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: `--host codex` blocks with exit 2 + stderr; `--host qwen-code` with `run_shell_command` and `write_file` payloads; no `--host` keeps Claude and Cursor behavior
+- [x] Edge cases: unknown `--host` value falls back to the guess
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 9: Codex and Qwen Code adapters (level 3)
 

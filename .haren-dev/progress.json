@@ -15,14 +15,14 @@
         "host-registry": "evaluating",
         "init-hosts": "evaluating",
         "agents-md-adapter": "evaluating",
-        "gate-host-arg": "pending",
+        "gate-host-arg": "evaluating",
         "codex-qwen-adapters": "pending",
         "opencode-kimi-exec-docs": "pending"
       },
       "lastCommit": {
-        "default": "cb38253"
+        "default": "db00d5c"
       },
-      "lastUpdated": "2026-11-28T17:18:38.027Z",
+      "lastUpdated": "2026-11-28T17:20:13.273Z",
       "units": {},
       "branch": "feat/multi-host",
       "repos": [
