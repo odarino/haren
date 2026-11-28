@@ -19,6 +19,8 @@ export const claudeCode: HostAdapter = {
       ...frameworkCopies(".claude", ctx),
     ];
   },
+  /** `env` (for example ANTHROPIC_BASE_URL) is passed by the caller to the process. */
+  exec: ({ prompt, model }) => ["claude", "-p", prompt, ...(model ? ["--model", model] : [])],
   detect: (ws) =>
     existsSync(join(ws, "CLAUDE.md")) || existsSync(join(ws, ".claude", "settings.json")),
 };

@@ -447,6 +447,7 @@ You are operating within the Haren agentic SDLC framework.
 6. Suggest next action based on current state
 
 Visual questions follow the ui mode in manifest.yaml (\`ui.mockups\`: ask | ascii | browser | artifact). See the visual-companion skill.
+Experimental features are listed in manifest.yaml \`experimental:\` (\`multi-host\`, \`multi-model\`); the installed coding agents are in \`hosts:\`.
 
 ## Available Actions
 

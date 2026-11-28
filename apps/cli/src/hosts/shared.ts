@@ -84,3 +84,19 @@ export function agentToToml(content: string, name: string): string {
   lines.push(`developer_instructions = ${tomlMultiline(body)}`);
   return `${lines.join("\n")}\n`;
 }
+
+/** Rebuild the frontmatter of a markdown agent with only the given fields. */
+export function withFrontmatter(
+  content: string,
+  pick: (data: Record<string, unknown>, name: string) => Record<string, string>,
+  name: string,
+): string {
+  const { data, body } = splitFrontmatter(content);
+  const fields = Object.entries(pick(data, name))
+    .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
+    .join("\n");
+  return `---\n${fields}\n---\n${body}`;
+}
+
+export const GATE_NOTE_NO_HOOK =
+  "no workspace hook API; the brainstorming gate works only through the instructions in AGENTS.md.";

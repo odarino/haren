@@ -177,13 +177,13 @@ every repo.
 
 ## Commands
 
-| Command         | What it does                                                                                                                                                                                                                                 |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `haren init`    | Set up haren in the current directory: scaffold a new haren folder, or set up a cloned one. Interactive, or pass flags (below).                                                                                                              |
+| Command         | What it does                                                                                                                                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `haren init`    | Set up haren in the current directory: scaffold a new haren folder, or set up a cloned one. Interactive, or pass flags (below).                                                                                                                                                                                                |
 | `haren upgrade` | Update framework files in an existing haren folder to the installed version, and migrate old `manifest.yaml` / `progress.json`. It also restores missing plugins from `plugins.json`, and prints what's new since your old version (from [CHANGELOG.md](CHANGELOG.md)). Use `--yes` to accept plugins from unofficial sources. |
-| `haren plugin`  | Manage plugins: `add <name\|source>`, `remove <name>`, `list`, `doctor`, `run <hook>`. See [PLUGINS.md](PLUGINS.md).                                                                                                                         |
-| `haren migrate` | Migration mode only: `inventory [--module m]`, `extract <unit>`, `gate <unit> [--approve]`. It runs the adapter commands. See [Migration mode](#migration-mode).                                                                             |
-| `haren agent`   | Manage the local agent bridge _(experimental — for the in-progress Haren Portal)_.                                                                                                                                                           |
+| `haren plugin`  | Manage plugins: `add <name\|source>`, `remove <name>`, `list`, `doctor`, `run <hook>`. See [PLUGINS.md](PLUGINS.md).                                                                                                                                                                                                           |
+| `haren migrate` | Migration mode only: `inventory [--module m]`, `extract <unit>`, `gate <unit> [--approve]`. It runs the adapter commands. See [Migration mode](#migration-mode).                                                                                                                                                               |
+| `haren agent`   | Manage the local agent bridge _(experimental — for the in-progress Haren Portal)_.                                                                                                                                                                                                                                             |
 
 `haren agent` works in both layouts. It uses the git remote of the haren repo as
 the Portal project key.
@@ -197,7 +197,7 @@ haren init \
   --project "my-app" \
   --mode blueprint \          # blueprint | explore | inherit | migration | undecided
   --language English \
-  --editor both \             # claude-code | cursor | both
+  --editor both \             # claude-code | cursor | both (or --hosts, see below)
   --iterations \              # enable iteration-based planning
   --duration "2 weeks" --start-date 2026-06-08 --demo-day Friday
 ```
@@ -562,6 +562,31 @@ root.
   a `PreToolUse` hook).
 - **Cursor** → `.cursorrules` + `.cursor/rules/haren.mdc` + `.cursor/hooks.json`
   (registers the gate via `beforeFileEdit`/`preToolUse`).
+
+#### More coding agents (experimental)
+
+With the `multi-host` experimental feature, `--hosts <a,b>` installs haren for
+more agents. The list is saved as `hosts:` in `manifest.yaml`, and
+`haren upgrade` refreshes each host. `--editor` still works and maps to
+`--hosts`.
+
+```bash
+haren experimental enable multi-host        # or: haren init --experimental multi-host
+haren init --hosts claude-code,codex,opencode
+```
+
+| Host          | Files                                                                       | Gate hook               |
+| ------------- | --------------------------------------------------------------------------- | ----------------------- |
+| `claude-code` | `CLAUDE.md`, `.claude/`                                                     | yes                     |
+| `cursor`      | `.cursorrules`, `.cursor/`                                                  | yes                     |
+| `agents-md`   | `AGENTS.md`                                                                 | no (instructions only)  |
+| `codex`       | `AGENTS.md`, `.agents/skills/`, `.codex/agents/*.toml`, `.codex/hooks.json` | yes                     |
+| `qwen-code`   | `AGENTS.md`, `.agents/skills/`, `.qwen/agents/`, `.qwen/settings.json`      | yes                     |
+| `opencode`    | `AGENTS.md`, `.agents/skills/`, `.opencode/agents/`                         | no (init prints a note) |
+| `kimi-code`   | `AGENTS.md`, `.agents/skills/`, `.agents/agents/`                           | no (init prints a note) |
+
+Several hosts share one haren block in `AGENTS.md` and one copy of the skills
+in `.agents/skills/`. `haren experimental list` shows the features.
 
 Both editors also get every haren skill and agent in their native folders:
 `.claude/skills/haren-<skill>/`, `.claude/agents/haren-<agent>.md`, and the same

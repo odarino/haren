@@ -2,6 +2,13 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## Unreleased
+
+### New
+- **Experimental features** (`experimental:` in `manifest.yaml`): `haren experimental enable|disable|list <name>` and `haren init --experimental <a,b>`. Known: `multi-host`, `multi-model`. An unknown value prints a warning.
+- **More coding agents (experimental, `multi-host`)**: `haren init --hosts <a,b>` installs haren for `agents-md`, `codex`, `qwen-code`, `opencode` and `kimi-code`, next to `claude-code` and `cursor`. The list is saved as `hosts:` in `manifest.yaml`; `haren upgrade` adds it to existing workspaces. Output for Claude Code and Cursor does not change.
+- The brainstorm gate accepts `--host <id>` and understands Qwen Code and Codex tool names.
+
 ## 1.7.0
 
 ### New

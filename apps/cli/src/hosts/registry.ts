@@ -2,11 +2,21 @@ import { agentsMd } from "./agents-md";
 import { claudeCode } from "./claude-code";
 import { codex } from "./codex";
 import { cursor } from "./cursor";
+import { kimiCode } from "./kimi-code";
+import { opencode } from "./opencode";
 import { qwenCode } from "./qwen-code";
 import type { HostAdapter } from "./types";
 
 /** Every host haren can install. Adding a host = one adapter file + one line here. */
-export const HOSTS: readonly HostAdapter[] = [claudeCode, cursor, agentsMd, codex, qwenCode];
+export const HOSTS: readonly HostAdapter[] = [
+  claudeCode,
+  cursor,
+  agentsMd,
+  codex,
+  qwenCode,
+  opencode,
+  kimiCode,
+];
 
 export function getHost(id: string): HostAdapter | undefined {
   return HOSTS.find((h) => h.id === id);
@@ -42,4 +52,14 @@ export function resolveHosts(
     }
   }
   return unique;
+}
+
+/** Legacy portal CLI names: claude and cursor keep their 1.7.0 names; other hosts use their id. */
+export function cliName(host: HostAdapter): string {
+  return host.id === "claude-code" ? "claude" : host.id;
+}
+
+/** The host for a portal CLI name ("claude", "cursor" or a host id). */
+export function hostForCli(cli: string): HostAdapter | undefined {
+  return getHost(cli === "claude" ? "claude-code" : cli);
 }
