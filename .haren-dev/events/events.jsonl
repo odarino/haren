@@ -52,3 +52,17 @@
 {"type":"artifact","id":"CHECKLIST-001","artifactType":"checklist","path":"artifacts/04-plans/multi-host/checklist.md","status":"approved","module":"multi-host","timestamp":"2026-11-28T17:07:11.728Z"}
 {"type":"artifact","id":"SPEC-001","artifactType":"spec","path":"artifacts/03-modules/multi-host/spec.md","status":"approved","module":"multi-host","timestamp":"2026-11-28T17:07:11.750Z"}
 {"type":"module-status","module":"multi-host","from":"decomposed","to":"planned","phase":"plan","timestamp":"2026-11-28T17:07:11.799Z"}
+{"type":"module-status","module":"multi-host","from":"planned","to":"implementing","phase":"implement","timestamp":"2026-11-28T17:07:54.038Z"}
+{"type":"feature-status","module":"multi-host","feature":"verify-host-facts","from":null,"to":"pending","timestamp":"2026-11-28T17:12:05.920Z"}
+{"type":"feature-status","module":"multi-host","feature":"snapshot-baseline","from":null,"to":"pending","timestamp":"2026-11-28T17:12:05.941Z"}
+{"type":"feature-status","module":"multi-host","feature":"experimental-manifest","from":null,"to":"pending","timestamp":"2026-11-28T17:12:05.962Z"}
+{"type":"feature-status","module":"multi-host","feature":"experimental-command","from":null,"to":"pending","timestamp":"2026-11-28T17:12:05.982Z"}
+{"type":"feature-status","module":"multi-host","feature":"host-registry","from":null,"to":"pending","timestamp":"2026-11-28T17:12:06.002Z"}
+{"type":"feature-status","module":"multi-host","feature":"init-hosts","from":null,"to":"pending","timestamp":"2026-11-28T17:12:06.024Z"}
+{"type":"feature-status","module":"multi-host","feature":"agents-md-adapter","from":null,"to":"pending","timestamp":"2026-11-28T17:12:06.044Z"}
+{"type":"feature-status","module":"multi-host","feature":"gate-host-arg","from":null,"to":"pending","timestamp":"2026-11-28T17:12:06.064Z"}
+{"type":"feature-status","module":"multi-host","feature":"codex-qwen-adapters","from":null,"to":"pending","timestamp":"2026-11-28T17:12:06.086Z"}
+{"type":"feature-status","module":"multi-host","feature":"opencode-kimi-exec-docs","from":null,"to":"pending","timestamp":"2026-11-28T17:12:06.105Z"}
+{"type":"feature-status","module":"multi-host","feature":"verify-host-facts","from":"pending","to":"in-progress","timestamp":"2026-11-28T17:12:06.131Z"}
+{"type":"feature-status","module":"multi-host","feature":"verify-host-facts","from":"in-progress","to":"evaluating","timestamp":"2026-11-28T17:12:06.151Z"}
+{"type":"feature-ready","module":"multi-host","phase":"implement","feature":"verify-host-facts","timestamp":"2026-11-28T17:12:06.175Z"}

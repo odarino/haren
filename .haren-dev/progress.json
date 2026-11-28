@@ -5,11 +5,22 @@
   "status": "active",
   "modules": {
     "multi-host": {
-      "status": "planned",
-      "currentPhase": "plan",
-      "features": {},
+      "status": "implementing",
+      "currentPhase": "implement",
+      "features": {
+        "verify-host-facts": "evaluating",
+        "snapshot-baseline": "pending",
+        "experimental-manifest": "pending",
+        "experimental-command": "pending",
+        "host-registry": "pending",
+        "init-hosts": "pending",
+        "agents-md-adapter": "pending",
+        "gate-host-arg": "pending",
+        "codex-qwen-adapters": "pending",
+        "opencode-kimi-exec-docs": "pending"
+      },
       "lastCommit": {},
-      "lastUpdated": "2026-11-28T17:07:11.798Z",
+      "lastUpdated": "2026-11-28T17:12:06.150Z",
       "units": {}
     },
     "multi-model": {

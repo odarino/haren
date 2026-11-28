@@ -13,9 +13,9 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 1: Close the unverified host facts
 
-- [ ] Codex sandbox values and `PreToolUse` edit tool names checked in `codex-rs` source, with links
-- [ ] Codex and Kimi skill frontmatter fields checked
-- [ ] design.md table updated; "Still unverified" list empty or each item marked with the reason
+- [x] Codex sandbox values and `PreToolUse` edit tool names checked in `codex-rs` source, with links
+- [x] Codex and Kimi skill frontmatter fields checked
+- [x] design.md table updated; "Still unverified" list empty or each item marked with the reason
 
 ## Task 2: Snapshot baseline for current hosts
 

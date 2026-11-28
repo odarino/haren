@@ -63,15 +63,19 @@ Upgrade of a workspace with no `hosts:`: `detectEditor()` result maps to `["clau
 
 | Host | Instructions | Skills | Agents | Gate hook | exec argv |
 |------|-------------|--------|--------|-----------|-----------|
-| codex | `AGENTS.md` | `.agents/skills/<n>/SKILL.md` | `.codex/agents/<n>.toml` (`name`, `description`, `developer_instructions`, opt `model`) | `.codex/hooks.json`, Claude-style `PreToolUse`, tool `Bash` (+ edit tools), exit 2 + stderr blocks | `codex exec [-m M] -C <cwd> -s workspace-write <prompt>` |
+| codex | `AGENTS.md` | `.agents/skills/<n>/SKILL.md` (`description` required, `name` optional) | `.codex/agents/<n>.toml` (`name`, `description`, `developer_instructions`, opt `model`) | `.codex/hooks.json`, Claude-style `PreToolUse`, tools `Bash` and `apply_patch` (matcher aliases `Edit`, `Write`), exit 2 + non-empty stderr blocks | `codex exec [-m M] -C <cwd> -s workspace-write <prompt>` (sandbox: `read-only`, `workspace-write`, `danger-full-access`) |
 | qwen-code | `AGENTS.md` (read natively, also `QWEN.md`) | `.agents/skills/` | `.qwen/agents/<n>.md` (`name`, `description`, opt `model`, `tools`) | `.qwen/settings.json` `hooks.PreToolUse`, tools `run_shell_command`, `edit`, `write_file`, exit 2 blocks | `qwen -p <prompt> [-m M] --approval-mode auto-edit` (cwd via spawn) |
 | opencode | `AGENTS.md` | `.agents/skills/` (compat root) | `.opencode/agents/<n>.md` (`description`, `mode: subagent`, opt `model`) | none as shell hook (JS plugin only) → level 2 | `opencode run [--model P/M] <prompt>` (cwd via spawn) |
-| kimi-code | `AGENTS.md` | `.agents/skills/` | `.agents/agents/<n>.md` (`description`, opt `name`) | user-level only (`~/.kimi-code/config.toml`) → level 2 | `kimi -p <prompt> [-m M] --yolo` (cwd via spawn) |
+| kimi-code | `AGENTS.md` | `.agents/skills/` (`name` and `description` required) | `.agents/agents/<n>.md` (`description`, opt `name`) | user-level only (`~/.kimi-code/config.toml`) → level 2 | `kimi -p <prompt> [-m M]` (cwd via spawn; `--yolo` cannot be combined with `-p`) |
 | agents-md | `AGENTS.md` | — | — | — | — |
 
 Sources: openai/codex (`codex-rs/core/src/agents_md.rs`, `codex-rs/ext/skills/src/loader/discovery.rs`, `codex-rs/hooks/`, `codex-rs/exec/src/cli.rs`), learn.chatgpt.com/docs/hooks and /agent-configuration/subagents; QwenLM/qwen-code `docs/users/features/{memory,skills,sub-agents,hooks,headless}.md`; anomalyco/opencode docs `instructions.mdx`, `skills` (compat roots `.claude/skills`, `.agents/skills`), `agents.mdx`, `plugins.mdx`, `cli/commands.mdx`; moonshotai/kimi-code `docs/en/customization/{agents,skills,hooks}.md`, `docs/en/reference/kimi-command.md`; agents.md.
 
-Still unverified (Task 1 checks them against the installed CLI or source, and fixes this table): Codex sandbox enum values and edit tool names in `PreToolUse`; Codex skill frontmatter fields; Kimi required skill fields.
+Checked in Task 1 (2026-11-29), all closed:
+- Codex sandbox enum `SandboxMode`: https://github.com/openai/codex/blob/main/codex-rs/protocol/src/config_types.rs ; flags `-s`, `-m`, `-C`: https://github.com/openai/codex/blob/main/codex-rs/utils/cli/src/shared_options.rs ; positional prompt: https://github.com/openai/codex/blob/main/codex-rs/exec/src/cli.rs
+- Codex hook tool names (`Bash`, `apply_patch` with aliases `Edit`/`Write`): https://github.com/openai/codex/blob/main/codex-rs/core/src/tools/hook_names.rs ; exit 2 blocks only with non-empty stderr: https://github.com/openai/codex/blob/main/codex-rs/hooks/src/events/pre_tool_use.rs . Project file `.codex/hooks.json` seen in codex-rs/tui/tests/suite/directory_trust.rs (loader constant not found).
+- Codex skill frontmatter: https://github.com/openai/codex/blob/main/codex-rs/skills/src/parser.rs ; `.agents` root: codex-rs/ext/skills/src/host_roots.rs
+- Kimi skill fields: https://github.com/MoonshotAI/kimi-code/blob/main/packages/agent-core-v2/src/features/skill/catalog/parser.ts ; agents root `.agents/agents`: .../projectAgentProfileLoader/internal/agentRoots.ts ; `-p` rejects `--yolo`: https://github.com/MoonshotAI/kimi-code/blob/main/apps/kimi-code/src/cli/options.ts . Haren agent files keep `name` and `description`, so they satisfy both hosts.
 
 Known overlap: OpenCode also reads `.claude/skills/`. With `claude-code` + `opencode`, OpenCode sees each haren skill twice with the same content. Accepted (no behavior change).
 
