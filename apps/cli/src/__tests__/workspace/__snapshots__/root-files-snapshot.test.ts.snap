@@ -1,0 +1,1489 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`computeRootFiles snapshot baseline (1.7.0) fresh workspace, editor claude-code 1`] = `
+[
+  {
+    "changed": true,
+    "content": 
+"# Project Instructions
+
+<!-- haren:begin -->
+## Haren Framework
+
+This workspace uses the Haren agentic SDLC framework.
+
+**On every session start, you MUST:**
+1. Read \`haren/skill.md\` — this is your operating manual
+2. Follow its instructions for session orientation
+3. Read \`haren/manifest.yaml\` and \`haren/progress.json\` before taking any action
+
+All project documentation, specs, plans, and artifacts are managed inside \`haren/\`.
+Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+
+## Brainstorming Gate
+
+Before writing ANY code outside \`haren/\`:
+1. Read \`haren/progress.json\` and \`haren/manifest.yaml\`
+2. Write code only inside the repos of a module with status \`planned\`, \`implementing\`, \`evaluating\`, \`completed\`, or \`released\` (the module's \`repos\` keys in progress.json)
+3. \`discovered\` and \`decomposed\` do NOT allow code. If no module is at \`planned\` or later, STOP and tell the user to run the plan phase.
+4. Exception: the user explicitly asks for a change (for example a hotfix). Run \`haren track override on --reason "<what the user asked>"\`, make the change, then run \`haren track override off\`.
+
+Design specs are written to Haren artifact folders, NOT to docs/superpowers/specs/.
+<!-- haren:end -->
+"
+,
+    "existed": false,
+    "path": "CLAUDE.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun haren/hooks/brainstorm-gate.ts"
+          }
+        ]
+      }
+    ]
+  }
+}
+"
+,
+    "existed": false,
+    "path": ".claude/settings.json",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-syncer
+---
+Sync
+"
+,
+    "existed": false,
+    "group": ".claude/agents/",
+    "path": ".claude/agents/backlog-syncer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-developer
+description: Dev
+---
+Body with """ and \\ chars
+"
+,
+    "existed": false,
+    "group": ".claude/agents/",
+    "path": ".claude/agents/haren-developer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-board
+---
+# Board
+"
+,
+    "existed": false,
+    "group": ".claude/skills/",
+    "path": ".claude/skills/backlog-board/SKILL.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"extra notes
+"
+,
+    "existed": false,
+    "group": ".claude/skills/",
+    "path": ".claude/skills/haren-plan/notes.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-plan
+description: Plan a module
+---
+# Plan
+"
+,
+    "existed": false,
+    "group": ".claude/skills/",
+    "path": ".claude/skills/haren-plan/SKILL.md",
+    "userContent": false,
+  },
+]
+`;
+
+exports[`computeRootFiles snapshot baseline (1.7.0) existing user files, editor claude-code 1`] = `
+[
+  {
+    "changed": true,
+    "content": 
+"# My project
+
+User rules here.
+
+<!-- haren:begin -->
+## Haren Framework
+
+This workspace uses the Haren agentic SDLC framework.
+
+**On every session start, you MUST:**
+1. Read \`haren/skill.md\` — this is your operating manual
+2. Follow its instructions for session orientation
+3. Read \`haren/manifest.yaml\` and \`haren/progress.json\` before taking any action
+
+All project documentation, specs, plans, and artifacts are managed inside \`haren/\`.
+Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+
+## Brainstorming Gate
+
+Before writing ANY code outside \`haren/\`:
+1. Read \`haren/progress.json\` and \`haren/manifest.yaml\`
+2. Write code only inside the repos of a module with status \`planned\`, \`implementing\`, \`evaluating\`, \`completed\`, or \`released\` (the module's \`repos\` keys in progress.json)
+3. \`discovered\` and \`decomposed\` do NOT allow code. If no module is at \`planned\` or later, STOP and tell the user to run the plan phase.
+4. Exception: the user explicitly asks for a change (for example a hotfix). Run \`haren track override on --reason "<what the user asked>"\`, make the change, then run \`haren track override off\`.
+
+Design specs are written to Haren artifact folders, NOT to docs/superpowers/specs/.
+<!-- haren:end -->
+"
+,
+    "existed": true,
+    "path": "CLAUDE.md",
+    "userContent": true,
+  },
+  {
+    "changed": true,
+    "content": 
+"{
+  "model": "opus",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "x"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun haren/hooks/brainstorm-gate.ts"
+          }
+        ]
+      }
+    ]
+  }
+}
+"
+,
+    "existed": true,
+    "path": ".claude/settings.json",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-syncer
+---
+Sync
+"
+,
+    "existed": false,
+    "group": ".claude/agents/",
+    "path": ".claude/agents/backlog-syncer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-developer
+description: Dev
+---
+Body with """ and \\ chars
+"
+,
+    "existed": false,
+    "group": ".claude/agents/",
+    "path": ".claude/agents/haren-developer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-board
+---
+# Board
+"
+,
+    "existed": false,
+    "group": ".claude/skills/",
+    "path": ".claude/skills/backlog-board/SKILL.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"extra notes
+"
+,
+    "existed": false,
+    "group": ".claude/skills/",
+    "path": ".claude/skills/haren-plan/notes.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-plan
+description: Plan a module
+---
+# Plan
+"
+,
+    "existed": false,
+    "group": ".claude/skills/",
+    "path": ".claude/skills/haren-plan/SKILL.md",
+    "userContent": false,
+  },
+]
+`;
+
+exports[`computeRootFiles snapshot baseline (1.7.0) fresh workspace, editor cursor 1`] = `
+[
+  {
+    "changed": true,
+    "content": 
+"# Project Instructions
+
+<!-- haren:begin -->
+## Haren Framework
+
+This workspace uses the Haren agentic SDLC framework.
+
+**On every session start, you MUST:**
+1. Read \`haren/skill.md\` — this is your operating manual
+2. Follow its instructions for session orientation
+3. Read \`haren/manifest.yaml\` and \`haren/progress.json\` before taking any action
+
+All project documentation, specs, plans, and artifacts are managed inside \`haren/\`.
+Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+
+## Brainstorming Gate
+
+Before writing ANY code outside \`haren/\`:
+1. Read \`haren/progress.json\` and \`haren/manifest.yaml\`
+2. Write code only inside the repos of a module with status \`planned\`, \`implementing\`, \`evaluating\`, \`completed\`, or \`released\` (the module's \`repos\` keys in progress.json)
+3. \`discovered\` and \`decomposed\` do NOT allow code. If no module is at \`planned\` or later, STOP and tell the user to run the plan phase.
+4. Exception: the user explicitly asks for a change (for example a hotfix). Run \`haren track override on --reason "<what the user asked>"\`, make the change, then run \`haren track override off\`.
+
+Design specs are written to Haren artifact folders, NOT to docs/superpowers/specs/.
+<!-- haren:end -->
+"
+,
+    "existed": false,
+    "path": ".cursorrules",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+description: Haren agentic SDLC framework - project workflow and artifact management
+globs:
+  - haren/**
+  - .cursorrules
+alwaysApply: true
+---
+
+# Haren Framework — MANDATORY RULES
+
+## RULE #1: NEVER WRITE WITHOUT ASKING (highest priority)
+
+**You MUST ask the user questions and get answers BEFORE writing ANY artifact or code.**
+
+This applies to ALL phases — planning, designing, implementing, everything.
+
+**The process is ALWAYS:**
+1. Read existing artifacts (spec.md, module.md, context-brief.md, architecture.md)
+2. Identify unresolved decisions
+3. **ASK the user one question at a time — present 2-3 options with trade-offs**
+4. **WAIT for the user's answer**
+5. Repeat until ALL decisions are resolved
+6. **ONLY THEN write files**
+
+**NEVER do this:**
+- Write artifacts first, then say "let me know if you want changes" — WRONG
+- Make assumptions about technical decisions — WRONG
+- Dump all questions at once — WRONG, ask ONE at a time
+- Skip asking because you think the answer is obvious — WRONG
+
+**If you are about to call the write/edit tool and you have not asked the user any questions yet in this conversation, STOP. You are violating this rule.**
+
+---
+
+## RULE #2: Code Gate — code only in the repos of a \`planned\` module
+
+**BEFORE writing ANY file outside \`haren/\`, read \`haren/progress.json\` and \`haren/manifest.yaml\`:**
+
+1. Write code only inside the repos of a module with status \`planned\`, \`implementing\`, \`evaluating\`, \`completed\`, or \`released\`
+2. \`discovered\` and \`decomposed\` do NOT allow code. Discovery docs and specs are NOT sufficient.
+3. **If no such module owns the file → STOP. DO NOT WRITE CODE.**
+
+**When blocked, respond ONLY with:**
+- No modules: "No modules found. Run the discover phase first."
+- No planned modules: "No module has reached 'planned' status yet. Run the plan phase first."
+
+**Only exception:** the user explicitly asks for the change (for example a hotfix). Run \`haren track override on --reason "<what the user asked>"\`, make the change, then run \`haren track override off\`.
+
+---
+
+## On Every Session Start
+
+1. Read \`haren/skill.md\` — this is your operating manual
+2. Follow its instructions for session orientation
+3. Read \`haren/manifest.yaml\` and \`haren/progress.json\` before taking any action
+
+All project documentation, specs, plans, and artifacts are managed inside \`haren/\`.
+Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+
+## Phase Progression (MANDATORY)
+
+Modules MUST progress through phases in order. You CANNOT skip phases.
+
+\`\`\`
+discovered → decomposed → planned → implementing → evaluating → completed → released
+\`\`\`
+
+**Before taking ANY action on a module, read \`haren/progress.json\` and check the module's current status. Then follow the dispatch rules in \`haren/skill.md\`.**
+
+Key dispatch rules:
+- Module at \`decomposed\` → user says "plan" → you MUST run the \`plan/\` skill first (read \`haren/skills/plan/SKILL.md\`)
+- Module at \`discovered\` or no module → user says "plan" or "build" → you MUST run \`discover/\` skill first (brainstorming)
+- Module at \`planned\` → user says "implement" or "build" → proceed with implementation
+- **You CANNOT jump from \`decomposed\` directly to \`implementing\`**
+- **You CANNOT skip brainstorming/discovery for new features**
+
+## Rules
+
+- Always read progress.json before taking action
+- Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+- Update progress.json after every phase transition
+- Append to FEEDBACK.md when you encounter framework friction
+"
+,
+    "existed": false,
+    "path": ".cursor/rules/haren.mdc",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"{
+  "version": 1,
+  "hooks": {
+    "beforeFileEdit": [
+      {
+        "command": "bun haren/hooks/brainstorm-gate.ts",
+        "type": "command",
+        "timeout": 10
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "bun haren/hooks/brainstorm-gate.ts",
+        "type": "command",
+        "timeout": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "bun haren/hooks/brainstorm-gate.ts",
+        "matcher": "write",
+        "type": "command",
+        "timeout": 10
+      }
+    ]
+  }
+}
+"
+,
+    "existed": false,
+    "path": ".cursor/hooks.json",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-syncer
+---
+Sync
+"
+,
+    "existed": false,
+    "group": ".cursor/agents/",
+    "path": ".cursor/agents/backlog-syncer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-developer
+description: Dev
+---
+Body with """ and \\ chars
+"
+,
+    "existed": false,
+    "group": ".cursor/agents/",
+    "path": ".cursor/agents/haren-developer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-board
+---
+# Board
+"
+,
+    "existed": false,
+    "group": ".cursor/skills/",
+    "path": ".cursor/skills/backlog-board/SKILL.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"extra notes
+"
+,
+    "existed": false,
+    "group": ".cursor/skills/",
+    "path": ".cursor/skills/haren-plan/notes.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-plan
+description: Plan a module
+---
+# Plan
+"
+,
+    "existed": false,
+    "group": ".cursor/skills/",
+    "path": ".cursor/skills/haren-plan/SKILL.md",
+    "userContent": false,
+  },
+]
+`;
+
+exports[`computeRootFiles snapshot baseline (1.7.0) existing user files, editor cursor 1`] = `
+[
+  {
+    "changed": true,
+    "content": 
+"Use tabs.
+
+<!-- haren:begin -->
+## Haren Framework
+
+This workspace uses the Haren agentic SDLC framework.
+
+**On every session start, you MUST:**
+1. Read \`haren/skill.md\` — this is your operating manual
+2. Follow its instructions for session orientation
+3. Read \`haren/manifest.yaml\` and \`haren/progress.json\` before taking any action
+
+All project documentation, specs, plans, and artifacts are managed inside \`haren/\`.
+Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+
+## Brainstorming Gate
+
+Before writing ANY code outside \`haren/\`:
+1. Read \`haren/progress.json\` and \`haren/manifest.yaml\`
+2. Write code only inside the repos of a module with status \`planned\`, \`implementing\`, \`evaluating\`, \`completed\`, or \`released\` (the module's \`repos\` keys in progress.json)
+3. \`discovered\` and \`decomposed\` do NOT allow code. If no module is at \`planned\` or later, STOP and tell the user to run the plan phase.
+4. Exception: the user explicitly asks for a change (for example a hotfix). Run \`haren track override on --reason "<what the user asked>"\`, make the change, then run \`haren track override off\`.
+
+Design specs are written to Haren artifact folders, NOT to docs/superpowers/specs/.
+<!-- haren:end -->
+"
+,
+    "existed": true,
+    "path": ".cursorrules",
+    "userContent": true,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+description: Haren agentic SDLC framework - project workflow and artifact management
+globs:
+  - haren/**
+  - .cursorrules
+alwaysApply: true
+---
+
+# Haren Framework — MANDATORY RULES
+
+## RULE #1: NEVER WRITE WITHOUT ASKING (highest priority)
+
+**You MUST ask the user questions and get answers BEFORE writing ANY artifact or code.**
+
+This applies to ALL phases — planning, designing, implementing, everything.
+
+**The process is ALWAYS:**
+1. Read existing artifacts (spec.md, module.md, context-brief.md, architecture.md)
+2. Identify unresolved decisions
+3. **ASK the user one question at a time — present 2-3 options with trade-offs**
+4. **WAIT for the user's answer**
+5. Repeat until ALL decisions are resolved
+6. **ONLY THEN write files**
+
+**NEVER do this:**
+- Write artifacts first, then say "let me know if you want changes" — WRONG
+- Make assumptions about technical decisions — WRONG
+- Dump all questions at once — WRONG, ask ONE at a time
+- Skip asking because you think the answer is obvious — WRONG
+
+**If you are about to call the write/edit tool and you have not asked the user any questions yet in this conversation, STOP. You are violating this rule.**
+
+---
+
+## RULE #2: Code Gate — code only in the repos of a \`planned\` module
+
+**BEFORE writing ANY file outside \`haren/\`, read \`haren/progress.json\` and \`haren/manifest.yaml\`:**
+
+1. Write code only inside the repos of a module with status \`planned\`, \`implementing\`, \`evaluating\`, \`completed\`, or \`released\`
+2. \`discovered\` and \`decomposed\` do NOT allow code. Discovery docs and specs are NOT sufficient.
+3. **If no such module owns the file → STOP. DO NOT WRITE CODE.**
+
+**When blocked, respond ONLY with:**
+- No modules: "No modules found. Run the discover phase first."
+- No planned modules: "No module has reached 'planned' status yet. Run the plan phase first."
+
+**Only exception:** the user explicitly asks for the change (for example a hotfix). Run \`haren track override on --reason "<what the user asked>"\`, make the change, then run \`haren track override off\`.
+
+---
+
+## On Every Session Start
+
+1. Read \`haren/skill.md\` — this is your operating manual
+2. Follow its instructions for session orientation
+3. Read \`haren/manifest.yaml\` and \`haren/progress.json\` before taking any action
+
+All project documentation, specs, plans, and artifacts are managed inside \`haren/\`.
+Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+
+## Phase Progression (MANDATORY)
+
+Modules MUST progress through phases in order. You CANNOT skip phases.
+
+\`\`\`
+discovered → decomposed → planned → implementing → evaluating → completed → released
+\`\`\`
+
+**Before taking ANY action on a module, read \`haren/progress.json\` and check the module's current status. Then follow the dispatch rules in \`haren/skill.md\`.**
+
+Key dispatch rules:
+- Module at \`decomposed\` → user says "plan" → you MUST run the \`plan/\` skill first (read \`haren/skills/plan/SKILL.md\`)
+- Module at \`discovered\` or no module → user says "plan" or "build" → you MUST run \`discover/\` skill first (brainstorming)
+- Module at \`planned\` → user says "implement" or "build" → proceed with implementation
+- **You CANNOT jump from \`decomposed\` directly to \`implementing\`**
+- **You CANNOT skip brainstorming/discovery for new features**
+
+## Rules
+
+- Always read progress.json before taking action
+- Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+- Update progress.json after every phase transition
+- Append to FEEDBACK.md when you encounter framework friction
+"
+,
+    "existed": false,
+    "path": ".cursor/rules/haren.mdc",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "y"
+      },
+      {
+        "command": "bun haren/hooks/brainstorm-gate.ts",
+        "type": "command",
+        "timeout": 10
+      }
+    ],
+    "beforeFileEdit": [
+      {
+        "command": "bun haren/hooks/brainstorm-gate.ts",
+        "type": "command",
+        "timeout": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "bun haren/hooks/brainstorm-gate.ts",
+        "matcher": "write",
+        "type": "command",
+        "timeout": 10
+      }
+    ]
+  }
+}
+"
+,
+    "existed": true,
+    "path": ".cursor/hooks.json",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-syncer
+---
+Sync
+"
+,
+    "existed": false,
+    "group": ".cursor/agents/",
+    "path": ".cursor/agents/backlog-syncer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-developer
+description: Dev
+---
+Body with """ and \\ chars
+"
+,
+    "existed": false,
+    "group": ".cursor/agents/",
+    "path": ".cursor/agents/haren-developer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-board
+---
+# Board
+"
+,
+    "existed": false,
+    "group": ".cursor/skills/",
+    "path": ".cursor/skills/backlog-board/SKILL.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"extra notes
+"
+,
+    "existed": false,
+    "group": ".cursor/skills/",
+    "path": ".cursor/skills/haren-plan/notes.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-plan
+description: Plan a module
+---
+# Plan
+"
+,
+    "existed": false,
+    "group": ".cursor/skills/",
+    "path": ".cursor/skills/haren-plan/SKILL.md",
+    "userContent": false,
+  },
+]
+`;
+
+exports[`computeRootFiles snapshot baseline (1.7.0) fresh workspace, editor both 1`] = `
+[
+  {
+    "changed": true,
+    "content": 
+"# Project Instructions
+
+<!-- haren:begin -->
+## Haren Framework
+
+This workspace uses the Haren agentic SDLC framework.
+
+**On every session start, you MUST:**
+1. Read \`haren/skill.md\` — this is your operating manual
+2. Follow its instructions for session orientation
+3. Read \`haren/manifest.yaml\` and \`haren/progress.json\` before taking any action
+
+All project documentation, specs, plans, and artifacts are managed inside \`haren/\`.
+Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+
+## Brainstorming Gate
+
+Before writing ANY code outside \`haren/\`:
+1. Read \`haren/progress.json\` and \`haren/manifest.yaml\`
+2. Write code only inside the repos of a module with status \`planned\`, \`implementing\`, \`evaluating\`, \`completed\`, or \`released\` (the module's \`repos\` keys in progress.json)
+3. \`discovered\` and \`decomposed\` do NOT allow code. If no module is at \`planned\` or later, STOP and tell the user to run the plan phase.
+4. Exception: the user explicitly asks for a change (for example a hotfix). Run \`haren track override on --reason "<what the user asked>"\`, make the change, then run \`haren track override off\`.
+
+Design specs are written to Haren artifact folders, NOT to docs/superpowers/specs/.
+<!-- haren:end -->
+"
+,
+    "existed": false,
+    "path": "CLAUDE.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun haren/hooks/brainstorm-gate.ts"
+          }
+        ]
+      }
+    ]
+  }
+}
+"
+,
+    "existed": false,
+    "path": ".claude/settings.json",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-syncer
+---
+Sync
+"
+,
+    "existed": false,
+    "group": ".claude/agents/",
+    "path": ".claude/agents/backlog-syncer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-developer
+description: Dev
+---
+Body with """ and \\ chars
+"
+,
+    "existed": false,
+    "group": ".claude/agents/",
+    "path": ".claude/agents/haren-developer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-board
+---
+# Board
+"
+,
+    "existed": false,
+    "group": ".claude/skills/",
+    "path": ".claude/skills/backlog-board/SKILL.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"extra notes
+"
+,
+    "existed": false,
+    "group": ".claude/skills/",
+    "path": ".claude/skills/haren-plan/notes.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-plan
+description: Plan a module
+---
+# Plan
+"
+,
+    "existed": false,
+    "group": ".claude/skills/",
+    "path": ".claude/skills/haren-plan/SKILL.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"# Project Instructions
+
+<!-- haren:begin -->
+## Haren Framework
+
+This workspace uses the Haren agentic SDLC framework.
+
+**On every session start, you MUST:**
+1. Read \`haren/skill.md\` — this is your operating manual
+2. Follow its instructions for session orientation
+3. Read \`haren/manifest.yaml\` and \`haren/progress.json\` before taking any action
+
+All project documentation, specs, plans, and artifacts are managed inside \`haren/\`.
+Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+
+## Brainstorming Gate
+
+Before writing ANY code outside \`haren/\`:
+1. Read \`haren/progress.json\` and \`haren/manifest.yaml\`
+2. Write code only inside the repos of a module with status \`planned\`, \`implementing\`, \`evaluating\`, \`completed\`, or \`released\` (the module's \`repos\` keys in progress.json)
+3. \`discovered\` and \`decomposed\` do NOT allow code. If no module is at \`planned\` or later, STOP and tell the user to run the plan phase.
+4. Exception: the user explicitly asks for a change (for example a hotfix). Run \`haren track override on --reason "<what the user asked>"\`, make the change, then run \`haren track override off\`.
+
+Design specs are written to Haren artifact folders, NOT to docs/superpowers/specs/.
+<!-- haren:end -->
+"
+,
+    "existed": false,
+    "path": ".cursorrules",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+description: Haren agentic SDLC framework - project workflow and artifact management
+globs:
+  - haren/**
+  - .cursorrules
+alwaysApply: true
+---
+
+# Haren Framework — MANDATORY RULES
+
+## RULE #1: NEVER WRITE WITHOUT ASKING (highest priority)
+
+**You MUST ask the user questions and get answers BEFORE writing ANY artifact or code.**
+
+This applies to ALL phases — planning, designing, implementing, everything.
+
+**The process is ALWAYS:**
+1. Read existing artifacts (spec.md, module.md, context-brief.md, architecture.md)
+2. Identify unresolved decisions
+3. **ASK the user one question at a time — present 2-3 options with trade-offs**
+4. **WAIT for the user's answer**
+5. Repeat until ALL decisions are resolved
+6. **ONLY THEN write files**
+
+**NEVER do this:**
+- Write artifacts first, then say "let me know if you want changes" — WRONG
+- Make assumptions about technical decisions — WRONG
+- Dump all questions at once — WRONG, ask ONE at a time
+- Skip asking because you think the answer is obvious — WRONG
+
+**If you are about to call the write/edit tool and you have not asked the user any questions yet in this conversation, STOP. You are violating this rule.**
+
+---
+
+## RULE #2: Code Gate — code only in the repos of a \`planned\` module
+
+**BEFORE writing ANY file outside \`haren/\`, read \`haren/progress.json\` and \`haren/manifest.yaml\`:**
+
+1. Write code only inside the repos of a module with status \`planned\`, \`implementing\`, \`evaluating\`, \`completed\`, or \`released\`
+2. \`discovered\` and \`decomposed\` do NOT allow code. Discovery docs and specs are NOT sufficient.
+3. **If no such module owns the file → STOP. DO NOT WRITE CODE.**
+
+**When blocked, respond ONLY with:**
+- No modules: "No modules found. Run the discover phase first."
+- No planned modules: "No module has reached 'planned' status yet. Run the plan phase first."
+
+**Only exception:** the user explicitly asks for the change (for example a hotfix). Run \`haren track override on --reason "<what the user asked>"\`, make the change, then run \`haren track override off\`.
+
+---
+
+## On Every Session Start
+
+1. Read \`haren/skill.md\` — this is your operating manual
+2. Follow its instructions for session orientation
+3. Read \`haren/manifest.yaml\` and \`haren/progress.json\` before taking any action
+
+All project documentation, specs, plans, and artifacts are managed inside \`haren/\`.
+Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+
+## Phase Progression (MANDATORY)
+
+Modules MUST progress through phases in order. You CANNOT skip phases.
+
+\`\`\`
+discovered → decomposed → planned → implementing → evaluating → completed → released
+\`\`\`
+
+**Before taking ANY action on a module, read \`haren/progress.json\` and check the module's current status. Then follow the dispatch rules in \`haren/skill.md\`.**
+
+Key dispatch rules:
+- Module at \`decomposed\` → user says "plan" → you MUST run the \`plan/\` skill first (read \`haren/skills/plan/SKILL.md\`)
+- Module at \`discovered\` or no module → user says "plan" or "build" → you MUST run \`discover/\` skill first (brainstorming)
+- Module at \`planned\` → user says "implement" or "build" → proceed with implementation
+- **You CANNOT jump from \`decomposed\` directly to \`implementing\`**
+- **You CANNOT skip brainstorming/discovery for new features**
+
+## Rules
+
+- Always read progress.json before taking action
+- Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+- Update progress.json after every phase transition
+- Append to FEEDBACK.md when you encounter framework friction
+"
+,
+    "existed": false,
+    "path": ".cursor/rules/haren.mdc",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"{
+  "version": 1,
+  "hooks": {
+    "beforeFileEdit": [
+      {
+        "command": "bun haren/hooks/brainstorm-gate.ts",
+        "type": "command",
+        "timeout": 10
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "bun haren/hooks/brainstorm-gate.ts",
+        "type": "command",
+        "timeout": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "bun haren/hooks/brainstorm-gate.ts",
+        "matcher": "write",
+        "type": "command",
+        "timeout": 10
+      }
+    ]
+  }
+}
+"
+,
+    "existed": false,
+    "path": ".cursor/hooks.json",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-syncer
+---
+Sync
+"
+,
+    "existed": false,
+    "group": ".cursor/agents/",
+    "path": ".cursor/agents/backlog-syncer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-developer
+description: Dev
+---
+Body with """ and \\ chars
+"
+,
+    "existed": false,
+    "group": ".cursor/agents/",
+    "path": ".cursor/agents/haren-developer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-board
+---
+# Board
+"
+,
+    "existed": false,
+    "group": ".cursor/skills/",
+    "path": ".cursor/skills/backlog-board/SKILL.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"extra notes
+"
+,
+    "existed": false,
+    "group": ".cursor/skills/",
+    "path": ".cursor/skills/haren-plan/notes.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-plan
+description: Plan a module
+---
+# Plan
+"
+,
+    "existed": false,
+    "group": ".cursor/skills/",
+    "path": ".cursor/skills/haren-plan/SKILL.md",
+    "userContent": false,
+  },
+]
+`;
+
+exports[`computeRootFiles snapshot baseline (1.7.0) existing user files, editor both 1`] = `
+[
+  {
+    "changed": true,
+    "content": 
+"# My project
+
+User rules here.
+
+<!-- haren:begin -->
+## Haren Framework
+
+This workspace uses the Haren agentic SDLC framework.
+
+**On every session start, you MUST:**
+1. Read \`haren/skill.md\` — this is your operating manual
+2. Follow its instructions for session orientation
+3. Read \`haren/manifest.yaml\` and \`haren/progress.json\` before taking any action
+
+All project documentation, specs, plans, and artifacts are managed inside \`haren/\`.
+Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+
+## Brainstorming Gate
+
+Before writing ANY code outside \`haren/\`:
+1. Read \`haren/progress.json\` and \`haren/manifest.yaml\`
+2. Write code only inside the repos of a module with status \`planned\`, \`implementing\`, \`evaluating\`, \`completed\`, or \`released\` (the module's \`repos\` keys in progress.json)
+3. \`discovered\` and \`decomposed\` do NOT allow code. If no module is at \`planned\` or later, STOP and tell the user to run the plan phase.
+4. Exception: the user explicitly asks for a change (for example a hotfix). Run \`haren track override on --reason "<what the user asked>"\`, make the change, then run \`haren track override off\`.
+
+Design specs are written to Haren artifact folders, NOT to docs/superpowers/specs/.
+<!-- haren:end -->
+"
+,
+    "existed": true,
+    "path": "CLAUDE.md",
+    "userContent": true,
+  },
+  {
+    "changed": true,
+    "content": 
+"{
+  "model": "opus",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "x"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun haren/hooks/brainstorm-gate.ts"
+          }
+        ]
+      }
+    ]
+  }
+}
+"
+,
+    "existed": true,
+    "path": ".claude/settings.json",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-syncer
+---
+Sync
+"
+,
+    "existed": false,
+    "group": ".claude/agents/",
+    "path": ".claude/agents/backlog-syncer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-developer
+description: Dev
+---
+Body with """ and \\ chars
+"
+,
+    "existed": false,
+    "group": ".claude/agents/",
+    "path": ".claude/agents/haren-developer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-board
+---
+# Board
+"
+,
+    "existed": false,
+    "group": ".claude/skills/",
+    "path": ".claude/skills/backlog-board/SKILL.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"extra notes
+"
+,
+    "existed": false,
+    "group": ".claude/skills/",
+    "path": ".claude/skills/haren-plan/notes.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-plan
+description: Plan a module
+---
+# Plan
+"
+,
+    "existed": false,
+    "group": ".claude/skills/",
+    "path": ".claude/skills/haren-plan/SKILL.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"Use tabs.
+
+<!-- haren:begin -->
+## Haren Framework
+
+This workspace uses the Haren agentic SDLC framework.
+
+**On every session start, you MUST:**
+1. Read \`haren/skill.md\` — this is your operating manual
+2. Follow its instructions for session orientation
+3. Read \`haren/manifest.yaml\` and \`haren/progress.json\` before taking any action
+
+All project documentation, specs, plans, and artifacts are managed inside \`haren/\`.
+Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+
+## Brainstorming Gate
+
+Before writing ANY code outside \`haren/\`:
+1. Read \`haren/progress.json\` and \`haren/manifest.yaml\`
+2. Write code only inside the repos of a module with status \`planned\`, \`implementing\`, \`evaluating\`, \`completed\`, or \`released\` (the module's \`repos\` keys in progress.json)
+3. \`discovered\` and \`decomposed\` do NOT allow code. If no module is at \`planned\` or later, STOP and tell the user to run the plan phase.
+4. Exception: the user explicitly asks for a change (for example a hotfix). Run \`haren track override on --reason "<what the user asked>"\`, make the change, then run \`haren track override off\`.
+
+Design specs are written to Haren artifact folders, NOT to docs/superpowers/specs/.
+<!-- haren:end -->
+"
+,
+    "existed": true,
+    "path": ".cursorrules",
+    "userContent": true,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+description: Haren agentic SDLC framework - project workflow and artifact management
+globs:
+  - haren/**
+  - .cursorrules
+alwaysApply: true
+---
+
+# Haren Framework — MANDATORY RULES
+
+## RULE #1: NEVER WRITE WITHOUT ASKING (highest priority)
+
+**You MUST ask the user questions and get answers BEFORE writing ANY artifact or code.**
+
+This applies to ALL phases — planning, designing, implementing, everything.
+
+**The process is ALWAYS:**
+1. Read existing artifacts (spec.md, module.md, context-brief.md, architecture.md)
+2. Identify unresolved decisions
+3. **ASK the user one question at a time — present 2-3 options with trade-offs**
+4. **WAIT for the user's answer**
+5. Repeat until ALL decisions are resolved
+6. **ONLY THEN write files**
+
+**NEVER do this:**
+- Write artifacts first, then say "let me know if you want changes" — WRONG
+- Make assumptions about technical decisions — WRONG
+- Dump all questions at once — WRONG, ask ONE at a time
+- Skip asking because you think the answer is obvious — WRONG
+
+**If you are about to call the write/edit tool and you have not asked the user any questions yet in this conversation, STOP. You are violating this rule.**
+
+---
+
+## RULE #2: Code Gate — code only in the repos of a \`planned\` module
+
+**BEFORE writing ANY file outside \`haren/\`, read \`haren/progress.json\` and \`haren/manifest.yaml\`:**
+
+1. Write code only inside the repos of a module with status \`planned\`, \`implementing\`, \`evaluating\`, \`completed\`, or \`released\`
+2. \`discovered\` and \`decomposed\` do NOT allow code. Discovery docs and specs are NOT sufficient.
+3. **If no such module owns the file → STOP. DO NOT WRITE CODE.**
+
+**When blocked, respond ONLY with:**
+- No modules: "No modules found. Run the discover phase first."
+- No planned modules: "No module has reached 'planned' status yet. Run the plan phase first."
+
+**Only exception:** the user explicitly asks for the change (for example a hotfix). Run \`haren track override on --reason "<what the user asked>"\`, make the change, then run \`haren track override off\`.
+
+---
+
+## On Every Session Start
+
+1. Read \`haren/skill.md\` — this is your operating manual
+2. Follow its instructions for session orientation
+3. Read \`haren/manifest.yaml\` and \`haren/progress.json\` before taking any action
+
+All project documentation, specs, plans, and artifacts are managed inside \`haren/\`.
+Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+
+## Phase Progression (MANDATORY)
+
+Modules MUST progress through phases in order. You CANNOT skip phases.
+
+\`\`\`
+discovered → decomposed → planned → implementing → evaluating → completed → released
+\`\`\`
+
+**Before taking ANY action on a module, read \`haren/progress.json\` and check the module's current status. Then follow the dispatch rules in \`haren/skill.md\`.**
+
+Key dispatch rules:
+- Module at \`decomposed\` → user says "plan" → you MUST run the \`plan/\` skill first (read \`haren/skills/plan/SKILL.md\`)
+- Module at \`discovered\` or no module → user says "plan" or "build" → you MUST run \`discover/\` skill first (brainstorming)
+- Module at \`planned\` → user says "implement" or "build" → proceed with implementation
+- **You CANNOT jump from \`decomposed\` directly to \`implementing\`**
+- **You CANNOT skip brainstorming/discovery for new features**
+
+## Rules
+
+- Always read progress.json before taking action
+- Write outside \`haren/\` only in the module's repos (see "Repos and Git" in \`haren/skill.md\`), only from the \`planned\` status on (implement phase) or when qa-engineer writes tests in \`$E2E\`. For a change the user explicitly asks for, use the gate override (see below).
+- Update progress.json after every phase transition
+- Append to FEEDBACK.md when you encounter framework friction
+"
+,
+    "existed": false,
+    "path": ".cursor/rules/haren.mdc",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "y"
+      },
+      {
+        "command": "bun haren/hooks/brainstorm-gate.ts",
+        "type": "command",
+        "timeout": 10
+      }
+    ],
+    "beforeFileEdit": [
+      {
+        "command": "bun haren/hooks/brainstorm-gate.ts",
+        "type": "command",
+        "timeout": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "bun haren/hooks/brainstorm-gate.ts",
+        "matcher": "write",
+        "type": "command",
+        "timeout": 10
+      }
+    ]
+  }
+}
+"
+,
+    "existed": true,
+    "path": ".cursor/hooks.json",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-syncer
+---
+Sync
+"
+,
+    "existed": false,
+    "group": ".cursor/agents/",
+    "path": ".cursor/agents/backlog-syncer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-developer
+description: Dev
+---
+Body with """ and \\ chars
+"
+,
+    "existed": false,
+    "group": ".cursor/agents/",
+    "path": ".cursor/agents/haren-developer.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: backlog-board
+---
+# Board
+"
+,
+    "existed": false,
+    "group": ".cursor/skills/",
+    "path": ".cursor/skills/backlog-board/SKILL.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"extra notes
+"
+,
+    "existed": false,
+    "group": ".cursor/skills/",
+    "path": ".cursor/skills/haren-plan/notes.md",
+    "userContent": false,
+  },
+  {
+    "changed": true,
+    "content": 
+"---
+name: haren-plan
+description: Plan a module
+---
+# Plan
+"
+,
+    "existed": false,
+    "group": ".cursor/skills/",
+    "path": ".cursor/skills/haren-plan/SKILL.md",
+    "userContent": false,
+  },
+]
+`;
