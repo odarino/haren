@@ -12,6 +12,7 @@ owner: BA
 | Date | Story | Change | Reason |
 |------|-------|--------|--------|
 | 2026-11-28 | all | First version | Brainstorm with the user: support more coding agents than Claude Code and Cursor, behind an experimental flag |
+| 2026-11-29 | STORY-002 | NFR1 clarified: byte-identical output applies to host files; `init` and `upgrade` now also write `hosts:` to manifest.yaml | Review finding: the `hosts:` list (design decision) adds one manifest line |
 
 ## Requirements
 
@@ -33,7 +34,7 @@ owner: BA
 12. When a host has no hook API, `init` prints: the brainstorming gate works only through the instructions for that host.
 
 ### Non-Functional
-1. Output of `init` and `upgrade` for `claude-code`, `cursor` and `both` stays byte-identical to version 1.7.0.
+1. Host files written by `init` and `upgrade` for `claude-code`, `cursor` and `both` stay byte-identical to version 1.7.0. `manifest.yaml` gains a `hosts:` line.
 2. All existing tests pass.
 3. Before any adapter code, the plan phase checks each host's instruction file, skills folder, hook API and non-interactive command against official docs (`ctx7` or the vendor repo), and records the result in design.md.
 4. Adding a new host needs one new adapter file and one registry line.

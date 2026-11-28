@@ -20,9 +20,9 @@
         "opencode-kimi-exec-docs": "evaluating"
       },
       "lastCommit": {
-        "default": "59723ef"
+        "default": "d19d673"
       },
-      "lastUpdated": "2026-11-28T17:24:22.765Z",
+      "lastUpdated": "2026-11-28T17:32:21.401Z",
       "units": {},
       "branch": "feat/multi-host",
       "repos": [
