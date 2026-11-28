@@ -352,3 +352,23 @@ describe("planMigration hosts", () => {
     expect(plan.steps.some((s) => s.includes("add hosts"))).toBe(false);
   });
 });
+
+describe("planMigration with an experimental host and multi-host off", () => {
+  it("warns and skips the host instead of failing", async () => {
+    const { spyOn } = await import("bun:test");
+    const haren = join(ws, "haren");
+    await mkdir(haren, { recursive: true });
+    await writeFile(
+      join(haren, "manifest.yaml"),
+      'haren:\n  version: "1.7.0"\nlayout: monorepo\nhosts: [claude-code, codex, vim]\n',
+    );
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    const plan = await planMigration({ harenDir: haren, workspaceDir: ws, legacy: false });
+    const text = warn.mock.calls.map((c) => String(c[0])).join("\n");
+    warn.mockRestore();
+    expect(plan.hosts).toEqual(["claude-code"]);
+    expect(text).toContain("host 'codex' is experimental");
+    expect(text).toContain("haren experimental enable multi-host");
+    expect(text).toContain("unknown host 'vim'");
+  });
+});

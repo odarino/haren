@@ -14,7 +14,7 @@ export const kimiCode: HostAdapter = {
     ...skillFiles(".agents", ctx),
     ...agentFiles(".agents/agents", ctx),
   ],
-  detect: (ws) => existsSync(join(ws, ".kimi-code")),
+  detect: (ws) => existsSync(join(ws, ".agents", "agents")),
   /** cwd is set by the caller. `--yolo` cannot be combined with `-p` (Task 1). */
   exec: ({ prompt, model }) => ["kimi", "-p", prompt, ...(model ? ["-m", model] : [])],
   gateNote: GATE_NOTE_NO_HOOK,

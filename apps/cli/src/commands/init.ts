@@ -840,14 +840,10 @@ async function runSetup(location: HarenLocation, opts: InitArgs): Promise<void> 
   const manifestText = await readFile(manifestPath, "utf-8");
   const manifest = parseManifest(manifestText);
   const layout: Layout = manifest.layout ?? "workspace";
-  if (opts.experimental?.length && !opts.dryRun) {
-    const known = readExperimental(manifest).known;
-    const merged = [...new Set([...known, ...opts.experimental])];
-    if (merged.length !== known.length) {
-      await writeFile(manifestPath, writeManifestList(manifestText, "experimental", merged));
-      manifest.experimental = merged;
-    }
-  }
+  // Manifest changes (experimental, hosts) are written only after the plan is confirmed.
+  const knownExp = readExperimental(manifest).known;
+  const mergedExp = [...new Set([...knownExp, ...(opts.experimental ?? [])])];
+  if (mergedExp.length !== knownExp.length) manifest.experimental = mergedExp;
   const multiHost = isExperimental(manifest, "multi-host");
   const saved = readHosts(manifest);
   const detected = detectEditor(location.workspaceDir);
@@ -856,10 +852,14 @@ async function runSetup(location: HarenLocation, opts: InitArgs): Promise<void> 
     (saved ? resolveHosts(saved, multiHost) : undefined) ??
     (detected ? editorHosts(detected) : undefined) ??
     (canPrompt(opts) ? await promptHosts(multiHost) : ["claude-code"]);
-  if (!opts.dryRun && (saved ?? []).join(",") !== hosts.join(",")) {
-    const text = await readFile(manifestPath, "utf-8");
-    await writeFile(manifestPath, writeManifestList(text, "hosts", hosts));
-  }
+  const saveManifest = async () => {
+    let text = manifestText;
+    if (mergedExp.length !== knownExp.length) {
+      text = writeManifestList(text, "experimental", mergedExp);
+    }
+    if ((saved ?? []).join(",") !== hosts.join(",")) text = writeManifestList(text, "hosts", hosts);
+    if (text !== manifestText) await writeFile(manifestPath, text);
+  };
 
   const plan = await buildPlan({
     rootDir: location.workspaceDir,
@@ -873,6 +873,7 @@ async function runSetup(location: HarenLocation, opts: InitArgs): Promise<void> 
   const missing = await missingPlugins(location.harenDir);
   if (isNoop(plan) && opts.plugins.length === 0) {
     if (missing.length === 0) {
+      if (!opts.dryRun) await saveManifest();
       console.log("  Already set up. Run 'haren upgrade' to update framework files.");
       return;
     }
@@ -880,6 +881,7 @@ async function runSetup(location: HarenLocation, opts: InitArgs): Promise<void> 
       console.log(`  Plugins to restore: ${missing.join(", ")}`);
       return;
     }
+    await saveManifest();
     await restoreMissing(opts, location, manifest.project ?? "");
     await writeRootFiles({
       workspaceDir: location.workspaceDir,
@@ -894,6 +896,7 @@ async function runSetup(location: HarenLocation, opts: InitArgs): Promise<void> 
   if (opts.dryRun) return;
   if ((await confirmOrExit(opts, false)) === "no") return;
 
+  await saveManifest();
   const failed = await applyClones(plan, location.workspaceDir);
   await restoreMissing(opts, location, manifest.project ?? "");
   await setupPlugins(opts, location.workspaceDir, location.harenDir, manifest.project ?? "");

@@ -29,7 +29,7 @@ import {
   type Editor,
   writeRootFiles,
 } from "../workspace/root-files";
-import { resolveHosts } from "../hosts/registry";
+import { getHost } from "../hosts/registry";
 import { isExperimental, readHosts, writeManifestList } from "../workspace/experimental";
 import { refreshPlugins, restorePlugins } from "../plugins/install";
 import { GATE_SCRIPT_PATH, writeGateScript } from "../workspace/templates";
@@ -57,6 +57,24 @@ async function moduleRepoKey(harenDir: string, moduleName: string): Promise<stri
       ?.trim()
       .replace(/^["']|["']$/g, "") || undefined
   );
+}
+
+/**
+ * Hosts from `hosts:` that upgrade can refresh. Unknown hosts, and experimental
+ * hosts while multi-host is off, are skipped with a warning.
+ */
+export function usableHosts(saved: string[], multiHost: boolean): string[] {
+  const out: string[] = [];
+  for (const id of saved) {
+    const host = getHost(id);
+    if (!host) console.warn(`  warning: unknown host '${id}' in manifest.yaml hosts:; skipped`);
+    else if (host.experimental && !multiHost) {
+      console.warn(
+        `  warning: host '${id}' is experimental and multi-host is off; skipped. Run: haren experimental enable multi-host`,
+      );
+    } else if (!out.includes(id)) out.push(id);
+  }
+  return out;
 }
 
 export async function planMigration(location: HarenLocation): Promise<MigrationPlan> {
@@ -100,7 +118,7 @@ export async function planMigration(location: HarenLocation): Promise<MigrationP
   const detected = detectEditor(workspaceDir) ?? "claude-code";
   const saved = readHosts(manifest);
   const hosts = saved
-    ? resolveHosts(saved, isExperimental(manifest, "multi-host"))
+    ? usableHosts(saved, isExperimental(manifest, "multi-host"))
     : editorHosts(detected);
   if (!saved) {
     manifestAfter = writeManifestList(manifestAfter, "hosts", hosts);

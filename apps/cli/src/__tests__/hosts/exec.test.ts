@@ -22,11 +22,12 @@ describe("exec argv", () => {
       "p",
     ]);
     expect(getHost("cursor")!.exec!(input)).toEqual([
-      "cursor-agent",
-      "-p",
-      "do it",
+      "agent",
+      "--print",
+      "--trust",
       "--model",
       "m1",
+      "do it",
     ]);
     expect(getHost("codex")!.exec!(input)).toEqual([
       "codex",

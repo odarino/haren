@@ -26,7 +26,7 @@ describe("cli lists from the host registry", () => {
   test("lists hosts with exec and keeps the claude and cursor names", () => {
     expect(knownCLIs()).toEqual([
       { name: "claude", binary: "claude" },
-      { name: "cursor", binary: "cursor-agent" },
+      { name: "cursor", binary: "agent" },
       { name: "codex", binary: "codex" },
       { name: "qwen-code", binary: "qwen" },
       { name: "opencode", binary: "opencode" },
@@ -36,7 +36,7 @@ describe("cli lists from the host registry", () => {
   });
   test("buildCLIArgs uses the host exec", () => {
     expect(buildCLIArgs("claude", "hi")).toEqual(["claude", "-p", "hi"]);
-    expect(buildCLIArgs("cursor", "hi")).toEqual(["cursor-agent", "-p", "hi"]);
+    expect(buildCLIArgs("cursor", "hi")).toEqual(["agent", "--print", "--trust", "hi"]);
     expect(buildCLIArgs("codex", "hi")).toEqual([
       "codex",
       "exec",

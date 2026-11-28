@@ -458,6 +458,27 @@ describe("--host argument", () => {
     expect((await runHost(patch("web/a.ts"), "codex")).code).toBe(0);
   });
 
+  it("--host codex reads Move to lines of apply_patch", async () => {
+    await progress(planned(["web"]));
+    const moved = {
+      tool_name: "apply_patch",
+      tool_input: {
+        command:
+          "*** Begin Patch\n*** Update File: web/a.ts\n*** Move to: api/a.ts\n@@\n-a\n+b\n*** End Patch\n",
+      },
+    };
+    expect((await runHost(moved, "codex")).code).toBe(2);
+  });
+
+  it("an unreadable apply_patch does not allow silently", async () => {
+    await progress({ version: 2, modules: {} });
+    for (const tool_input of [{}, { command: "" }, { other: 3 }]) {
+      const r = await runHost({ tool_name: "apply_patch", tool_input }, "codex");
+      expect(r.code).toBe(2);
+      expect(r.err).toContain("haren track override on");
+    }
+  });
+
   it("--host qwen-code maps write_file and run_shell_command", async () => {
     await progress({ version: 2, modules: {} });
     const w = await runHost(edit("write_file", join(root, "web", "a.ts")), "qwen-code");

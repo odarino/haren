@@ -23,7 +23,13 @@ export const cursor: HostAdapter = {
       ...frameworkCopies(".cursor", ctx),
     ];
   },
-  /** Cursor CLI headless mode; cwd is set by the caller. */
-  exec: ({ prompt, model }) => ["cursor-agent", "-p", prompt, ...(model ? ["--model", model] : [])],
+  /** Cursor CLI print mode (cursor.com/docs/cli/headless): binary `agent`; cwd is set by the caller. */
+  exec: ({ prompt, model }) => [
+    "agent",
+    "--print",
+    "--trust",
+    ...(model ? ["--model", model] : []),
+    prompt,
+  ],
   detect: (ws) => existsSync(join(ws, ".cursorrules")) || existsSync(join(ws, ".cursor")),
 };
