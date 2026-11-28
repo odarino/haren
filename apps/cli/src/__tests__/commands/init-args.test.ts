@@ -7,6 +7,28 @@ import {
   parseSelectKeys,
 } from "../../commands/init";
 
+describe("parseInitArgs hosts", () => {
+  it("parses --hosts and maps --editor", async () => {
+    const { selectHosts } = await import("../../commands/init");
+    expect(parseInitArgs(["--hosts", "cursor,claude-code"]).hosts).toEqual([
+      "cursor",
+      "claude-code",
+    ]);
+    expect(selectHosts(parseInitArgs(["--editor", "both"]), false)).toEqual(
+      selectHosts(parseInitArgs(["--hosts", "claude-code,cursor"]), false),
+    );
+    expect(selectHosts(parseInitArgs([]), false)).toBeUndefined();
+  });
+  it("rejects bad host flags", () => {
+    expect(() => parseInitArgs(["--hosts", "vim"])).toThrow("Unknown host: vim. Known:");
+    expect(() => parseInitArgs(["--hosts", ","])).toThrow("--hosts needs at least one host");
+    expect(() => parseInitArgs(["--hosts"])).toThrow("--hosts needs a comma list");
+    expect(() => parseInitArgs(["--editor", "cursor", "--hosts", "cursor"])).toThrow(
+      "Use --editor or --hosts, not both.",
+    );
+  });
+});
+
 describe("parseInitArgs", () => {
   it("parses --experimental as a comma list", () => {
     expect(parseInitArgs(["--experimental", "multi-host,multi-model"]).experimental).toEqual([

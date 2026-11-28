@@ -16,3 +16,27 @@ export function listHosts(): HostAdapter[] {
 export function hostIds(): string[] {
   return HOSTS.map((h) => h.id);
 }
+
+/**
+ * Validate host ids. Throws for an empty list, an unknown id, or an
+ * experimental host when the multi-host feature is off.
+ */
+export function resolveHosts(
+  ids: string[],
+  multiHost: boolean,
+  hosts: readonly HostAdapter[] = HOSTS,
+): string[] {
+  const known = hosts.map((h) => h.id).join(", ");
+  const unique = [...new Set(ids.map((i) => i.trim()).filter(Boolean))];
+  if (unique.length === 0) throw new Error(`No hosts given. Known: ${known}`);
+  for (const id of unique) {
+    const host = hosts.find((h) => h.id === id);
+    if (!host) throw new Error(`Unknown host: ${id}. Known: ${known}`);
+    if (host.experimental && !multiHost) {
+      throw new Error(
+        `Host '${id}' is experimental. Enable it first: haren experimental enable multi-host (or haren init --experimental multi-host)`,
+      );
+    }
+  }
+  return unique;
+}

@@ -25,9 +25,12 @@ import {
   computeRootFiles,
   summarizeRootFiles,
   detectEditor,
+  editorHosts,
   type Editor,
   writeRootFiles,
 } from "../workspace/root-files";
+import { resolveHosts } from "../hosts/registry";
+import { isExperimental, readHosts, writeManifestList } from "../workspace/experimental";
 import { refreshPlugins, restorePlugins } from "../plugins/install";
 import { GATE_SCRIPT_PATH, writeGateScript } from "../workspace/templates";
 
@@ -37,6 +40,8 @@ export interface MigrationPlan {
   gitignore: string | null;
   layout: Layout;
   editor: Editor;
+  /** Host ids from manifest.yaml `hosts:`, or migrated from the detected editor. */
+  hosts: string[];
   steps: string[];
   /** The haren version in manifest.yaml before the upgrade, if any. */
   fromVersion?: string;
@@ -87,11 +92,20 @@ export async function planMigration(location: HarenLocation): Promise<MigrationP
     }
   }
 
-  const manifestAfter = migrateManifestText(manifestBefore, {
+  let manifestAfter = migrateManifestText(manifestBefore, {
     version: HAREN_VERSION,
     layout,
     repos,
   });
+  const detected = detectEditor(workspaceDir) ?? "claude-code";
+  const saved = readHosts(manifest);
+  const hosts = saved
+    ? resolveHosts(saved, isExperimental(manifest, "multi-host"))
+    : editorHosts(detected);
+  if (!saved) {
+    manifestAfter = writeManifestList(manifestAfter, "hosts", hosts);
+    steps.push(`manifest.yaml: add hosts: [${hosts.join(", ")}]`);
+  }
 
   let progress: MigrationPlan["progress"] = null;
   const progressPath = join(harenDir, "progress.json");
@@ -124,8 +138,8 @@ export async function planMigration(location: HarenLocation): Promise<MigrationP
   const gitignore = await planGitignore(harenDir);
   if (gitignore !== null) steps.push(`.gitignore: add ${IGNORED.join(", ")}`);
 
-  const editor = detectEditor(workspaceDir) ?? "claude-code";
-  const rootFiles = await computeRootFiles({ workspaceDir, harenDir, editor });
+  const editor = detected;
+  const rootFiles = await computeRootFiles({ workspaceDir, harenDir, hosts });
   for (const file of summarizeRootFiles(rootFiles).filter((f) => f.changed)) {
     const count = file.count ? ` (${file.count} files)` : "";
     steps.push(`${file.path}: ${file.existed ? "update" : "create"}${count}`);
@@ -137,6 +151,7 @@ export async function planMigration(location: HarenLocation): Promise<MigrationP
     gitignore,
     layout,
     editor,
+    hosts,
     steps,
     fromVersion: hasMarker(manifest) ? String(manifest.haren?.version) : undefined,
   };
@@ -306,7 +321,7 @@ export async function upgrade(args: string[]): Promise<void> {
   await writeRootFiles({
     workspaceDir: location.workspaceDir,
     harenDir: targetDir,
-    editor: migration.editor,
+    hosts: migration.hosts,
   });
 
   console.log(`  \x1b[32m✓\x1b[0m Upgraded ${totalFiles + 2} framework files.`);

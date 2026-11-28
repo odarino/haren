@@ -29,6 +29,17 @@ describe("scaffoldWorkspace", () => {
     expect(text).toContain("\nexperimental: [multi-host]\n");
   });
 
+  it("writes hosts: to manifest.yaml", async () => {
+    await scaffoldWorkspace(testDir, {
+      project: "p",
+      mode: "blueprint",
+      language: "English",
+      editor: "cursor",
+    });
+    const text = await readFile(join(testDir, "manifest.yaml"), "utf-8");
+    expect(text).toContain("\nhosts: [cursor]\n");
+  });
+
   it("creates the full directory structure", async () => {
     await scaffoldWorkspace(testDir, {
       project: "test-project",

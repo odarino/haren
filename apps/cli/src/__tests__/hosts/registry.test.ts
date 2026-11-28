@@ -61,3 +61,23 @@ describe("host registry", () => {
     expect(isSafeRootPath("/w", "src/x.ts")).toBe(false);
   });
 });
+
+import { resolveHosts } from "../../hosts/registry";
+describe("resolveHosts", () => {
+  it("validates ids", () => {
+    expect(resolveHosts(["cursor", "claude-code", "cursor"], false)).toEqual([
+      "cursor",
+      "claude-code",
+    ]);
+    expect(() => resolveHosts([], false)).toThrow("No hosts given");
+    expect(() => resolveHosts(["vim"], true)).toThrow("Unknown host: vim. Known: claude-code");
+  });
+  it("blocks an experimental host unless multi-host is on", () => {
+    const fake = { ...getHost("cursor")!, id: "fake", experimental: true };
+    const hosts = [...listHosts(), fake];
+    expect(() => resolveHosts(["fake"], false, hosts)).toThrow(
+      "haren experimental enable multi-host",
+    );
+    expect(resolveHosts(["claude-code", "fake"], true, hosts)).toEqual(["claude-code", "fake"]);
+  });
+});

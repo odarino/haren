@@ -320,3 +320,35 @@ describe("haren upgrade", () => {
     expect(existsSync(join(ws, ".claude", "skills", "hello-greet", "SKILL.md"))).toBe(true);
   });
 });
+
+describe("planMigration hosts", () => {
+  it("migrates a 1.7.0 workspace to hosts: and changes no host file", async () => {
+    const { writeRootFiles } = await import("../../workspace/root-files");
+    const haren = join(ws, "haren");
+    await mkdir(haren, { recursive: true });
+    await writeFile(
+      join(haren, "manifest.yaml"),
+      'haren:\n  version: "1.7.0"\nlayout: monorepo\nproject: shop\n',
+    );
+    await writeRootFiles({ workspaceDir: ws, harenDir: haren, editor: "both" });
+    const plan = await planMigration({ harenDir: haren, workspaceDir: ws, legacy: false });
+    expect(plan.hosts).toEqual(["claude-code", "cursor"]);
+    expect(parseManifest(plan.manifest.after).hosts).toEqual(["claude-code", "cursor"]);
+    expect(plan.steps).toContain("manifest.yaml: add hosts: [claude-code, cursor]");
+    expect(
+      plan.steps.filter((s) => /CLAUDE|cursor|claude\//.test(s) && !s.startsWith("manifest")),
+    ).toEqual([]);
+  });
+
+  it("reads hosts: from the manifest and does not add it again", async () => {
+    const haren = join(ws, "haren");
+    await mkdir(haren, { recursive: true });
+    await writeFile(
+      join(haren, "manifest.yaml"),
+      'haren:\n  version: "1.7.0"\nlayout: monorepo\nhosts: [cursor]\n',
+    );
+    const plan = await planMigration({ harenDir: haren, workspaceDir: ws, legacy: false });
+    expect(plan.hosts).toEqual(["cursor"]);
+    expect(plan.steps.some((s) => s.includes("add hosts"))).toBe(false);
+  });
+});
