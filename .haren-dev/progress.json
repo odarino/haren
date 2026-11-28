@@ -17,12 +17,12 @@
         "agents-md-adapter": "evaluating",
         "gate-host-arg": "evaluating",
         "codex-qwen-adapters": "evaluating",
-        "opencode-kimi-exec-docs": "pending"
+        "opencode-kimi-exec-docs": "evaluating"
       },
       "lastCommit": {
-        "default": "bd7547e"
+        "default": "59723ef"
       },
-      "lastUpdated": "2026-11-28T17:22:00.875Z",
+      "lastUpdated": "2026-11-28T17:24:22.765Z",
       "units": {},
       "branch": "feat/multi-host",
       "repos": [

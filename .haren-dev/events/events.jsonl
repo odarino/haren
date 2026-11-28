@@ -98,3 +98,7 @@
 {"type":"commit","module":"multi-host","repo":"default","sha":"bd7547e","timestamp":"2026-11-28T17:22:00.853Z"}
 {"type":"feature-status","module":"multi-host","feature":"codex-qwen-adapters","from":"in-progress","to":"evaluating","timestamp":"2026-11-28T17:22:00.875Z"}
 {"type":"feature-ready","module":"multi-host","phase":"implement","feature":"codex-qwen-adapters","timestamp":"2026-11-28T17:22:00.899Z"}
+{"type":"feature-status","module":"multi-host","feature":"opencode-kimi-exec-docs","from":"pending","to":"in-progress","timestamp":"2026-11-28T17:24:22.726Z"}
+{"type":"commit","module":"multi-host","repo":"default","sha":"59723ef","timestamp":"2026-11-28T17:24:22.745Z"}
+{"type":"feature-status","module":"multi-host","feature":"opencode-kimi-exec-docs","from":"in-progress","to":"evaluating","timestamp":"2026-11-28T17:24:22.765Z"}
+{"type":"feature-ready","module":"multi-host","phase":"implement","feature":"opencode-kimi-exec-docs","timestamp":"2026-11-28T17:24:22.788Z"}
