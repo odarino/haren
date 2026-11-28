@@ -8,6 +8,16 @@ import {
 } from "../../commands/init";
 
 describe("parseInitArgs", () => {
+  it("parses --experimental as a comma list", () => {
+    expect(parseInitArgs(["--experimental", "multi-host,multi-model"]).experimental).toEqual([
+      "multi-host",
+      "multi-model",
+    ]);
+    expect(() => parseInitArgs(["--experimental", "multi-host,nope"])).toThrow(
+      "Unknown experimental feature 'nope'. Known: multi-host, multi-model",
+    );
+    expect(() => parseInitArgs(["--experimental"])).toThrow("--experimental needs");
+  });
   it("parses new flags", () => {
     expect(
       parseInitArgs([

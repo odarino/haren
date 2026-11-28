@@ -12,6 +12,12 @@ import {
   type Layout,
   type RepoEntry,
 } from "../workspace/manifest";
+import { checkFeature } from "./experimental";
+import {
+  type ExperimentalFeature,
+  readExperimental,
+  writeManifestList,
+} from "../workspace/experimental";
 import { type Editor, detectEditor, writeRootFiles } from "../workspace/root-files";
 import { detectLayout, inferLayout, type Detection } from "../workspace/detect";
 import { buildPlan, isNoop, renderPlan, type Plan } from "../workspace/plan";
@@ -39,6 +45,7 @@ interface InitOptions {
   editor?: Editor;
   layout?: Layout;
   repos?: Record<string, RepoEntry>;
+  experimental?: ExperimentalFeature[];
   /** Runs after the framework files are copied and before the root files are written. */
   beforeRootFiles?: () => Promise<void>;
 }
@@ -277,18 +284,19 @@ export async function scaffoldWorkspace(targetDir: string, options: InitOptions)
   }
 
   // Write manifest.yaml
-  await writeFile(
-    join(targetDir, "manifest.yaml"),
-    buildManifestText({
-      version: HAREN_VERSION,
-      layout: options.layout ?? "monorepo",
-      project: options.project,
-      mode: options.mode,
-      language: options.language,
-      repos: options.repos ?? {},
-      iterations: options.iterations,
-    }),
-  );
+  let manifestText = buildManifestText({
+    version: HAREN_VERSION,
+    layout: options.layout ?? "monorepo",
+    project: options.project,
+    mode: options.mode,
+    language: options.language,
+    repos: options.repos ?? {},
+    iterations: options.iterations,
+  });
+  if (options.experimental?.length) {
+    manifestText = writeManifestList(manifestText, "experimental", options.experimental);
+  }
+  await writeFile(join(targetDir, "manifest.yaml"), manifestText);
 
   // Write progress.json
   const progressData: Record<string, unknown> = {
@@ -521,6 +529,7 @@ export interface InitArgs {
   yes: boolean;
   dryRun: boolean;
   plugins: string[];
+  experimental?: ExperimentalFeature[];
 }
 
 export function parseInitArgs(args: string[]): InitArgs {
@@ -559,6 +568,18 @@ export function parseInitArgs(args: string[]): InitArgs {
         out.plugins.push(value);
         i++;
         break;
+      case "--experimental": {
+        if (value === undefined || value === "" || value.startsWith("-")) {
+          throw new Error("--experimental needs a comma list, for example multi-host");
+        }
+        const names = value
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean);
+        out.experimental = [...new Set(names.map(checkFeature))];
+        i++;
+        break;
+      }
       case "--mode":
         if (!MODES.includes(value as Mode)) {
           throw new Error(
@@ -753,8 +774,18 @@ async function runSetup(location: HarenLocation, opts: InitArgs): Promise<void> 
     console.log("  Run 'haren upgrade' to migrate it.");
     return;
   }
-  const manifest = parseManifest(await readFile(join(location.harenDir, "manifest.yaml"), "utf-8"));
+  const manifestPath = join(location.harenDir, "manifest.yaml");
+  const manifestText = await readFile(manifestPath, "utf-8");
+  const manifest = parseManifest(manifestText);
   const layout: Layout = manifest.layout ?? "workspace";
+  if (opts.experimental?.length && !opts.dryRun) {
+    const known = readExperimental(manifest).known;
+    const merged = [...new Set([...known, ...opts.experimental])];
+    if (merged.length !== known.length) {
+      await writeFile(manifestPath, writeManifestList(manifestText, "experimental", merged));
+      manifest.experimental = merged;
+    }
+  }
   let editor = opts.editor ?? detectEditor(location.workspaceDir);
   if (!editor) {
     editor = canPrompt(opts)
@@ -1022,6 +1053,12 @@ export async function init(args: string[]): Promise<void> {
       editor,
       layout,
       repos,
+      experimental: [
+        ...new Set([
+          ...(existingManifest ? readExperimental(existingManifest).known : []),
+          ...(opts.experimental ?? []),
+        ]),
+      ],
       beforeRootFiles: () => setupPlugins(opts, rootDir, harenDir, project),
     });
     if (layout === "workspace" && !hasGitDir(harenDir)) {
