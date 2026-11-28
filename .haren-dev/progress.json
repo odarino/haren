@@ -11,7 +11,7 @@
         "verify-host-facts": "evaluating",
         "snapshot-baseline": "evaluating",
         "experimental-manifest": "evaluating",
-        "experimental-command": "pending",
+        "experimental-command": "evaluating",
         "host-registry": "pending",
         "init-hosts": "pending",
         "agents-md-adapter": "pending",
@@ -20,9 +20,9 @@
         "opencode-kimi-exec-docs": "pending"
       },
       "lastCommit": {
-        "default": "60aba73"
+        "default": "a2f0f01"
       },
-      "lastUpdated": "2026-11-28T17:12:28.823Z",
+      "lastUpdated": "2026-11-28T17:12:33.510Z",
       "units": {},
       "branch": "feat/multi-host",
       "repos": [

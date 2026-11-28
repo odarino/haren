@@ -33,10 +33,10 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 4: `haren experimental` command and `init --experimental`
 
-- [ ] Tests: enable twice gives one entry; disable removes; list prints; unknown name fails with known names; `init --experimental multi-host` writes the list
-- [ ] Files: `commands/experimental.ts`, `init.ts`, `index.ts` help
-- [ ] Edge cases: no manifest → clear error; disable of an absent value is a no-op
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: enable twice gives one entry; disable removes; list prints; unknown name fails with known names; `init --experimental multi-host` writes the list
+- [x] Files: `commands/experimental.ts`, `init.ts`, `index.ts` help
+- [x] Edge cases: no manifest → clear error; disable of an absent value is a no-op
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 5: Host registry and the two stable adapters
 
