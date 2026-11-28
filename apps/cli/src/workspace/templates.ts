@@ -11,8 +11,9 @@ export function renderTemplate(template: string, harenDirName: string): string {
   return template.replaceAll(HAREN_DIR_TOKEN, harenDirName);
 }
 
-export function gateCommand(harenDirName: string): string {
-  return `bun ${harenDirName}/hooks/brainstorm-gate.ts`;
+/** The gate hook command. `host` is passed only for hosts after 1.7.0 (claude-code and cursor keep the old form). */
+export function gateCommand(harenDirName: string, host?: string): string {
+  return `bun ${harenDirName}/hooks/brainstorm-gate.ts${host ? ` --host ${host}` : ""}`;
 }
 
 export const editorConfigTemplate = `## Haren Framework
@@ -188,6 +189,29 @@ function allow(): never {
 
 // Set by readInput(). "unknown" writes both the Claude and the Cursor denial.
 let source: "claude" | "cursor" | "unknown" = "unknown";
+
+// --host <id> in the hook command names the host exactly. Hosts with a
+// Claude-style hook API (exit 2 + stderr) use the Claude output path.
+const CLAUDE_STYLE_HOSTS = ["claude-code", "codex", "qwen-code"];
+function hostArg(): typeof source | null {
+  const i = process.argv.indexOf("--host");
+  const id = i >= 0 ? process.argv[i + 1] : undefined;
+  if (!id) return null;
+  if (CLAUDE_STYLE_HOSTS.includes(id)) return "claude";
+  if (id === "cursor") return "cursor";
+  return null; // unknown value: fall back to the guess
+}
+
+// Qwen Code tool names: run_shell_command is a shell call; edit and write_file write a file.
+const SHELL_TOOLS = ["Bash", "run_shell_command"];
+
+// Codex apply_patch sends the patch text; its file headers name the targets.
+function patchTargets(patch: unknown): string[] {
+  if (typeof patch !== "string") return [];
+  const out: string[] = [];
+  for (const m of patch.matchAll(/^\\*\\*\\* (?:Add|Update|Delete) File: (.+)$/gm)) out.push(m[1].trim());
+  return out;
+}
 
 // Claude Code sends hook_event_name "PreToolUse" with session_id and transcript_path.
 // Cursor sends its own hook_event_name values (beforeShellExecution, preToolUse, ...).
@@ -439,8 +463,15 @@ async function readInput(): Promise<HookInput> {
     const stdin = await Bun.stdin.text();
     if (!stdin) return { target: "", command: null, cwd: process.cwd(), shell: false };
     const input = JSON.parse(stdin);
-    source = detectSource(input);
-    const shell = input?.tool_name === "Bash"
+    source = hostArg() ?? detectSource(input);
+    const cwd0 = typeof input?.cwd === "string" && input.cwd ? input.cwd : process.cwd();
+    if (input?.tool_name === "apply_patch") {
+      const paths = patchTargets(input?.tool_input?.command ?? input?.tool_input?.patch ?? input?.tool_input?.input)
+        .map((p) => realTarget(resolve(cwd0, p)));
+      const target = paths.find((p) => !inside(p, harenDir)) ?? paths[0] ?? "";
+      return { target, command: null, cwd: cwd0, shell: false };
+    }
+    const shell = SHELL_TOOLS.includes(input?.tool_name)
       || input?.hook_event_name === "beforeShellExecution"
       || (input !== null && typeof input === "object" && "command" in input);
     const cwd = typeof input?.cwd === "string" && input.cwd ? input.cwd : process.cwd();

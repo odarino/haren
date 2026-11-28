@@ -415,3 +415,85 @@ describe("review fixes", () => {
     });
   });
 });
+
+describe("--host argument", () => {
+  async function runHost(payload: unknown, host?: string): Promise<GateResult> {
+    const { HAREN_GATE: _ignored, ...base } = process.env;
+    const proc = Bun.spawn(
+      ["bun", join(harenDir, "hooks", "brainstorm-gate.ts"), ...(host ? ["--host", host] : [])],
+      {
+        cwd: root,
+        env: base,
+        stdin: new Blob([JSON.stringify(payload)]),
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    const out = await new Response(proc.stdout).text();
+    const err = await new Response(proc.stderr).text();
+    return { code: await proc.exited, out, err };
+  }
+  const edit = (tool: string, path: string) => ({
+    tool_name: tool,
+    tool_input: { file_path: path },
+  });
+
+  it("--host codex blocks with exit 2 and stderr only", async () => {
+    await progress({ version: 2, modules: {} });
+    const r = await runHost(edit("Edit", join(root, "web", "a.ts")), "codex");
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("haren track override on");
+    expect(r.out).toBe("");
+  });
+
+  it("--host codex reads apply_patch file headers", async () => {
+    await progress(planned(["web"]));
+    const patch = (p: string) => ({
+      tool_name: "apply_patch",
+      tool_input: {
+        command: `*** Begin Patch\n*** Update File: ${p}\n@@\n-a\n+b\n*** End Patch\n`,
+      },
+    });
+    expect((await runHost(patch("api/a.ts"), "codex")).code).toBe(2);
+    expect((await runHost(patch("web/a.ts"), "codex")).code).toBe(0);
+  });
+
+  it("--host qwen-code maps write_file and run_shell_command", async () => {
+    await progress({ version: 2, modules: {} });
+    const w = await runHost(edit("write_file", join(root, "web", "a.ts")), "qwen-code");
+    expect(w.code).toBe(2);
+    expect(w.out).toBe("");
+    const e = await runHost(edit("edit", join(root, "web", "a.ts")), "qwen-code");
+    expect(e.code).toBe(2);
+    await writeFile(
+      join(harenDir, "manifest.yaml"),
+      "repos:\n  legacy:\n    path: ../web\n    readOnly: true\n",
+    );
+    const sh = await runHost(
+      { tool_name: "run_shell_command", tool_input: { command: "rm web/a.ts" } },
+      "qwen-code",
+    );
+    expect(sh.code).toBe(2);
+    expect(sh.err).toContain("read-only");
+    const ok = await runHost(
+      { tool_name: "run_shell_command", tool_input: { command: "ls" } },
+      "qwen-code",
+    );
+    expect(ok.code).toBe(0);
+  });
+
+  it("without --host or with an unknown value, keeps the guess (Claude and Cursor)", async () => {
+    await progress({ version: 2, modules: {} });
+    const target = join(root, "web", "a.ts");
+    const claude = await runHost({ hook_event_name: "PreToolUse", ...edit("Edit", target) });
+    expect(claude.code).toBe(2);
+    expect(claude.out).toBe("");
+    const cursor = await runHost({ hook_event_name: "preToolUse", ...edit("Write", target) });
+    expect(cursor.code).toBe(2);
+    expect(JSON.parse(cursor.out).permission).toBe("deny");
+    const unknown = await runHost(edit("Edit", target), "vim");
+    expect(unknown.code).toBe(2);
+    expect(unknown.err).not.toBe("");
+    expect(JSON.parse(unknown.out).permission).toBe("deny");
+  });
+});
