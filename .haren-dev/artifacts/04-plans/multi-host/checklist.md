@@ -48,16 +48,16 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 6: `init --hosts`, `hosts:` in manifest, upgrade migration
 
-- [x] Tests: `--hosts codex` without flag fails and prints `haren experimental enable multi-host`; `--editor both` = `--hosts claude-code,cursor`; unknown host fails with list; upgrade of a 1.7.0 workspace writes `hosts:` and changes no host file except template updates — changed: no experimental host exists yet in this task, so the flag check is tested with a fake experimental adapter (resolveHosts); a CLI test with `codex` is added in Task 9
+- [ ] Tests: `--hosts codex` without flag fails and prints `haren experimental enable multi-host`; `--editor both` = `--hosts claude-code,cursor`; unknown host fails with list; upgrade of a 1.7.0 workspace writes `hosts:` and changes no host file except template updates — changed: no experimental host exists yet in this task, so the flag check is tested with a fake experimental adapter (resolveHosts); a CLI test with `codex` is added in Task 9
 - [x] Contract: `hosts:` written in manifest.yaml by init and upgrade
 - [x] Edge cases: both `--editor` and `--hosts` given → error; empty list → error
 - [x] Quality: lint, type check and the full test suite pass
 
 ## Task 7: `agents-md` adapter and shared AGENTS.md
 
-- [ ] Tests: block written; user text before/after kept; `agents-md,codex,opencode` → exactly one block; broken markers → clear error
-- [ ] Reuse: `upsertBlock`, `hasUserContent`
-- [ ] Quality: lint, type check and the full test suite pass
+- [ ] Tests: block written; user text before/after kept; `agents-md,codex,opencode` → exactly one block; broken markers → clear error — changed: block, user text and broken markers are tested here; the `agents-md,codex,opencode` one-block test needs those adapters and is added in Task 10
+- [x] Reuse: `upsertBlock`, `hasUserContent`
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 8: Gate script `--host` and Qwen tool names
 

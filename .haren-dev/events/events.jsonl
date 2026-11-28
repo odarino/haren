@@ -86,3 +86,7 @@
 {"type":"commit","module":"multi-host","repo":"default","sha":"9df5ed5","timestamp":"2026-11-28T17:17:28.050Z"}
 {"type":"feature-status","module":"multi-host","feature":"init-hosts","from":"in-progress","to":"evaluating","timestamp":"2026-11-28T17:17:28.073Z"}
 {"type":"feature-ready","module":"multi-host","phase":"implement","feature":"init-hosts","timestamp":"2026-11-28T17:17:28.096Z"}
+{"type":"feature-status","module":"multi-host","feature":"agents-md-adapter","from":"pending","to":"in-progress","timestamp":"2026-11-28T17:18:37.983Z"}
+{"type":"commit","module":"multi-host","repo":"default","sha":"cb38253","timestamp":"2026-11-28T17:18:38.005Z"}
+{"type":"feature-status","module":"multi-host","feature":"agents-md-adapter","from":"in-progress","to":"evaluating","timestamp":"2026-11-28T17:18:38.027Z"}
+{"type":"feature-ready","module":"multi-host","phase":"implement","feature":"agents-md-adapter","timestamp":"2026-11-28T17:18:38.052Z"}
