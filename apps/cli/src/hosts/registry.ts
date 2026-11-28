@@ -1,10 +1,12 @@
 import { agentsMd } from "./agents-md";
 import { claudeCode } from "./claude-code";
+import { codex } from "./codex";
 import { cursor } from "./cursor";
+import { qwenCode } from "./qwen-code";
 import type { HostAdapter } from "./types";
 
 /** Every host haren can install. Adding a host = one adapter file + one line here. */
-export const HOSTS: readonly HostAdapter[] = [claudeCode, cursor, agentsMd];
+export const HOSTS: readonly HostAdapter[] = [claudeCode, cursor, agentsMd, codex, qwenCode];
 
 export function getHost(id: string): HostAdapter | undefined {
   return HOSTS.find((h) => h.id === id);

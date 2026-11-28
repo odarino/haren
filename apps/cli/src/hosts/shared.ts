@@ -48,3 +48,39 @@ export function agentFiles(
 export function claudeStyleHook(path: string, matcher: string, command: string): FileSpec {
   return { path, make: (old) => mergeClaudeStyleHook(old, path, matcher, command) };
 }
+
+function splitFrontmatter(text: string): { data: Record<string, unknown>; body: string } {
+  const fm = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
+  if (!fm) return { data: {}, body: text };
+  let data: unknown;
+  try {
+    data = Bun.YAML.parse(fm[1] ?? "");
+  } catch {
+    data = {};
+  }
+  return {
+    data: data && typeof data === "object" ? (data as Record<string, unknown>) : {},
+    body: text.slice(fm[0].length),
+  };
+}
+
+/** A TOML basic string (JSON escapes are valid TOML escapes). */
+function tomlString(value: string): string {
+  return JSON.stringify(value);
+}
+
+/** A TOML multi-line basic string. Backslashes and quotes are escaped, so `"""` in the body is safe. */
+function tomlMultiline(value: string): string {
+  return `"""\n${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"""`;
+}
+
+/** Convert a markdown agent (frontmatter + body) to a Codex agent TOML file. */
+export function agentToToml(content: string, name: string): string {
+  const { data, body } = splitFrontmatter(content);
+  const lines = [`name = ${tomlString(name)}`];
+  const description = typeof data.description === "string" ? data.description : name;
+  lines.push(`description = ${tomlString(description)}`);
+  if (typeof data.model === "string" && data.model) lines.push(`model = ${tomlString(data.model)}`);
+  lines.push(`developer_instructions = ${tomlMultiline(body)}`);
+  return `${lines.join("\n")}\n`;
+}
