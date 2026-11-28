@@ -5,11 +5,11 @@
   "status": "active",
   "modules": {
     "multi-host": {
-      "status": "decomposed",
-      "currentPhase": "decompose",
+      "status": "planned",
+      "currentPhase": "plan",
       "features": {},
       "lastCommit": {},
-      "lastUpdated": "2026-11-28T16:49:52.377Z",
+      "lastUpdated": "2026-11-28T17:07:11.798Z",
       "units": {}
     },
     "multi-model": {
