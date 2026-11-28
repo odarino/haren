@@ -25,11 +25,11 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 3: Experimental and hosts fields in the manifest
 
-- [ ] Tests: known/unknown split; `isExperimental` true/false; missing field; non-list value; writer keeps comments and other keys
-- [ ] Reuse: `parseManifest` from `workspace/manifest.ts`. No second YAML parser
-- [ ] Contract: `ExperimentalFeature` = `multi-host` | `multi-model`
-- [ ] Edge cases: unknown value warns once and does not fail
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: known/unknown split; `isExperimental` true/false; missing field; non-list value; writer keeps comments and other keys
+- [x] Reuse: `parseManifest` from `workspace/manifest.ts`. No second YAML parser
+- [x] Contract: `ExperimentalFeature` = `multi-host` | `multi-model`
+- [x] Edge cases: unknown value warns once and does not fail
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 4: `haren experimental` command and `init --experimental`
 

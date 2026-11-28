@@ -70,3 +70,7 @@
 {"type":"commit","module":"multi-host","repo":"default","sha":"0a5e2b3","timestamp":"2026-11-28T17:12:23.459Z"}
 {"type":"feature-status","module":"multi-host","feature":"snapshot-baseline","from":"in-progress","to":"evaluating","timestamp":"2026-11-28T17:12:23.479Z"}
 {"type":"feature-ready","module":"multi-host","phase":"implement","feature":"snapshot-baseline","timestamp":"2026-11-28T17:12:23.502Z"}
+{"type":"feature-status","module":"multi-host","feature":"experimental-manifest","from":"pending","to":"in-progress","timestamp":"2026-11-28T17:12:28.781Z"}
+{"type":"commit","module":"multi-host","repo":"default","sha":"60aba73","timestamp":"2026-11-28T17:12:28.802Z"}
+{"type":"feature-status","module":"multi-host","feature":"experimental-manifest","from":"in-progress","to":"evaluating","timestamp":"2026-11-28T17:12:28.823Z"}
+{"type":"feature-ready","module":"multi-host","phase":"implement","feature":"experimental-manifest","timestamp":"2026-11-28T17:12:28.847Z"}
