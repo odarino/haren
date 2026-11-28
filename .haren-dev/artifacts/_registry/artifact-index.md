@@ -15,3 +15,15 @@ Master registry of all artifacts in this Haren workspace.
 | DESIGN-003 | design | multi-host | approved | artifacts/04-plans/multi-host/design.md |
 | TASKS-003 | tasks | multi-host | approved | artifacts/04-plans/multi-host/tasks.md |
 | CHECKLIST-001 | checklist | multi-host | approved | artifacts/04-plans/multi-host/checklist.md |
+| SESSION-001 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-1-verify-host-facts.md |
+| SESSION-002 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-2-snapshot-baseline.md |
+| SESSION-003 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-3-experimental-manifest.md |
+| SESSION-004 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-4-experimental-command.md |
+| SESSION-005 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-5-host-registry.md |
+| SESSION-006 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-6-init-hosts.md |
+| SESSION-007 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-7-agents-md-adapter.md |
+| SESSION-008 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-8-gate-host-arg.md |
+| SESSION-009 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-9-codex-qwen-adapters.md |
+| SESSION-010 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-10-opencode-kimi-exec-docs.md |
+| SESSION-011 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-11-review-fixes.md |
+| REVIEW-001 | review | multi-host | draft | artifacts/06-evaluation/multi-host/task-10-multi-host-module-review.md |
