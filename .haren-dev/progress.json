@@ -3,6 +3,27 @@
   "version": 3,
   "phase": "init",
   "status": "active",
-  "modules": {},
-  "dependencies": {}
+  "modules": {
+    "multi-host": {
+      "status": "decomposed",
+      "currentPhase": "decompose",
+      "features": {},
+      "lastCommit": {},
+      "lastUpdated": "2026-11-28T16:49:52.377Z",
+      "units": {}
+    },
+    "multi-model": {
+      "status": "decomposed",
+      "currentPhase": "decompose",
+      "features": {},
+      "lastCommit": {},
+      "lastUpdated": "2026-11-28T16:49:52.402Z",
+      "units": {}
+    }
+  },
+  "dependencies": {
+    "multi-model": [
+      "multi-host"
+    ]
+  }
 }

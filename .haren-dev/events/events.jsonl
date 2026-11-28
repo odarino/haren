@@ -37,3 +37,10 @@
 {"type":"gate-override","action":"off","timestamp":"2026-11-21T02:23:02.223Z"}
 {"type":"gate-override","action":"on","reason":"user: CHANGELOG + upgrade what's new","until":"2026-11-21T05:09:39.896Z","timestamp":"2026-11-21T03:09:39.899Z"}
 {"type":"gate-override","action":"off","timestamp":"2026-11-21T03:16:26.088Z"}
+{"type":"module-status","module":"multi-host","from":null,"to":"decomposed","phase":"decompose","timestamp":"2026-11-28T16:49:52.379Z"}
+{"type":"module-status","module":"multi-model","from":null,"to":"decomposed","phase":"decompose","timestamp":"2026-11-28T16:49:52.402Z"}
+{"type":"dependencies","module":"multi-model","dependsOn":["multi-host"],"timestamp":"2026-11-28T16:49:52.424Z"}
+{"type":"artifact","id":"MODULE-001","artifactType":"module","path":"artifacts/03-modules/multi-host/module.md","status":"draft","module":"multi-host","timestamp":"2026-11-28T16:49:52.448Z"}
+{"type":"artifact","id":"MODULE-002","artifactType":"module","path":"artifacts/03-modules/multi-model/module.md","status":"draft","module":"multi-model","timestamp":"2026-11-28T16:49:52.469Z"}
+{"type":"artifact","id":"SPEC-001","artifactType":"spec","path":"artifacts/03-modules/multi-host/spec.md","status":"draft","module":"multi-host","timestamp":"2026-11-28T16:49:52.490Z"}
+{"type":"artifact","id":"SPEC-002","artifactType":"spec","path":"artifacts/03-modules/multi-model/spec.md","status":"draft","module":"multi-model","timestamp":"2026-11-28T16:49:52.512Z"}
