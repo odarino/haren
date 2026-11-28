@@ -9,7 +9,7 @@
       "currentPhase": "implement",
       "features": {
         "verify-host-facts": "evaluating",
-        "snapshot-baseline": "pending",
+        "snapshot-baseline": "evaluating",
         "experimental-manifest": "pending",
         "experimental-command": "pending",
         "host-registry": "pending",
@@ -19,9 +19,15 @@
         "codex-qwen-adapters": "pending",
         "opencode-kimi-exec-docs": "pending"
       },
-      "lastCommit": {},
-      "lastUpdated": "2026-11-28T17:12:06.150Z",
-      "units": {}
+      "lastCommit": {
+        "default": "0a5e2b3"
+      },
+      "lastUpdated": "2026-11-28T17:12:23.479Z",
+      "units": {},
+      "branch": "feat/multi-host",
+      "repos": [
+        "default"
+      ]
     },
     "multi-model": {
       "status": "decomposed",

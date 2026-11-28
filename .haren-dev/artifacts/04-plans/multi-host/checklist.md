@@ -19,9 +19,9 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 2: Snapshot baseline for current hosts
 
-- [ ] Tests: snapshots for `claude-code`, `cursor`, `both`; with existing user text in CLAUDE.md and .cursorrules; with one enabled plugin
-- [ ] Snapshots made on the code of 1.7.0, before any refactor commit
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: snapshots for `claude-code`, `cursor`, `both`; with existing user text in CLAUDE.md and .cursorrules; with one enabled plugin
+- [x] Snapshots made on the code of 1.7.0, before any refactor commit
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 3: Experimental and hosts fields in the manifest
 
