@@ -48,10 +48,10 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 6: `init --hosts`, `hosts:` in manifest, upgrade migration
 
-- [ ] Tests: `--hosts codex` without flag fails and prints `haren experimental enable multi-host`; `--editor both` = `--hosts claude-code,cursor`; unknown host fails with list; upgrade of a 1.7.0 workspace writes `hosts:` and changes no host file except template updates
-- [ ] Contract: `hosts:` written in manifest.yaml by init and upgrade
-- [ ] Edge cases: both `--editor` and `--hosts` given → error; empty list → error
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: `--hosts codex` without flag fails and prints `haren experimental enable multi-host`; `--editor both` = `--hosts claude-code,cursor`; unknown host fails with list; upgrade of a 1.7.0 workspace writes `hosts:` and changes no host file except template updates — changed: no experimental host exists yet in this task, so the flag check is tested with a fake experimental adapter (resolveHosts); a CLI test with `codex` is added in Task 9
+- [x] Contract: `hosts:` written in manifest.yaml by init and upgrade
+- [x] Edge cases: both `--editor` and `--hosts` given → error; empty list → error
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 7: `agents-md` adapter and shared AGENTS.md
 
