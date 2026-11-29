@@ -17,11 +17,32 @@ export function frameworkCopies(dir: string, ctx: InstallContext): FileSpec[] {
   }));
 }
 
-/** Framework skills only, copied into `<dir>/skills/`. */
+/**
+ * Phase and tracking skills installed for experimental hosts. Codex limits
+ * skill metadata to a small share of context, so the other skills stay in
+ * `<harenDir>/skills/` and the agent reads them from there.
+ */
+export const CORE_SKILLS = new Set([
+  "haren-ideate",
+  "haren-discover",
+  "haren-decompose",
+  "haren-plan",
+  "haren-implement",
+  "haren-evaluate",
+  "haren-extract",
+  "haren-release",
+  "haren-read-context",
+  "haren-update-tracking",
+  "haren-onboard",
+]);
+
+/** Core framework skills only, copied into `<dir>/skills/`. */
 export function skillFiles(dir: string, ctx: InstallContext): FileSpec[] {
   return frameworkCopies(dir, {
     ...ctx,
-    framework: ctx.framework.filter((f) => f.group === "skills"),
+    framework: ctx.framework.filter(
+      (f) => f.group === "skills" && CORE_SKILLS.has(f.path.split("/")[1] ?? ""),
+    ),
   });
 }
 

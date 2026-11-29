@@ -13,6 +13,7 @@ owner: BA
 |------|-------|--------|--------|
 | 2026-11-28 | all | First version | Brainstorm with the user: support more coding agents than Claude Code and Cursor, behind an experimental flag |
 | 2026-11-29 | STORY-002 | NFR1 clarified: byte-identical output applies to host files; `init` and `upgrade` now also write `hosts:` to manifest.yaml | Review finding: the `hosts:` list (design decision) adds one manifest line |
+| 2026-11-29 | STORY-004, STORY-005 | Experimental hosts get only the 11 core phase and tracking skills in `.agents/skills/`; other skills stay in `<harenDir>/skills/` | Codex drops skill descriptions and skills above a 2% context budget; 23+ skills exceeded it |
 
 ## Requirements
 
