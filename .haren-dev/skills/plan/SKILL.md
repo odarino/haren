@@ -133,6 +133,11 @@ Using `templates/tasks.md`:
 - Every task MUST reference at least one STORY-ID from the spec
 - Tasks should be small enough for one implementation session
 - Include test tasks alongside implementation tasks
+- **Multi-model (experimental):** when `manifest.yaml` has `multi-model` in `experimental`, another model builds each task from its brief alone. Then each task also has:
+  - `**Test:**` with the command that runs the tests of this task only
+  - `**Interfaces:**` with the functions, types or endpoints the task must expose or use
+  - `**Files:**` with every file to create, modify or test
+  - `**Repo:**` with the repo key, when the module has more than one repo
 
 #### Checklist (implementation checklist)
 Write to: the active plan path, next to tasks.md, as `checklist.md`. When iterations are enabled, write it in Step 9 for each iteration, not at the root level.

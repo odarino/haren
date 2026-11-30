@@ -588,6 +588,37 @@ haren init --hosts claude-code,codex,opencode
 Several hosts share one haren block in `AGENTS.md` and one copy of the skills
 in `.agents/skills/`. `haren experimental list` shows the features.
 
+#### Multi-model (experimental)
+
+With `multi-model` (it also needs `multi-host`), Claude plans and reviews, and
+another coding agent writes the code. Add an executor to `manifest.yaml`:
+
+```yaml
+experimental: [multi-host, multi-model]
+models:
+  executor:
+    runner: codex              # any host with a non-interactive mode
+    model: gpt-5.4             # optional
+    env:                       # optional, passed only to the executor
+      ANTHROPIC_BASE_URL: https://api.example.com/anthropic
+      ANTHROPIC_AUTH_TOKEN: ${EXECUTOR_API_KEY}
+    maxRetries: 2              # default 2
+    timeoutMinutes: 30         # default 30
+```
+
+Secrets never go in `manifest.yaml`. An `env` key with `KEY`, `TOKEN` or
+`SECRET` in its name must have a `${VAR}` value. The CLI reads the variable
+at run time and never prints it.
+
+`haren exec --module <m> --task <n>` runs one task of `tasks.md` in its own
+git worktree (`.haren-worktrees/<m>-<n>`, branch `exec/<m>/<n>`), runs the
+task's `**Test:**` command, checks that no file in the haren folder changed,
+and writes `artifacts/05-exec/<m>/<n>/result-<k>.json`. `--retry --feedback <file>`
+runs it again with review notes. `--clean` removes the worktree and the branch.
+The `haren-implement` skill drives this loop: it reviews each diff, merges a
+passing task with `git merge --no-ff`, and asks you before it fixes a task
+that failed every retry. `haren exec` never merges and never pushes.
+
 Both editors also get every haren skill and agent in their native folders:
 `.claude/skills/haren-<skill>/`, `.claude/agents/haren-<agent>.md`, and the same
 under `.cursor/`. The `haren-` prefix keeps them apart from your own skills and

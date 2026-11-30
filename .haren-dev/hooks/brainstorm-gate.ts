@@ -46,7 +46,15 @@ function inside(path: string, root: string): boolean {
   return path === root || path.startsWith(root.endsWith(sep) ? root : root + sep);
 }
 
+// apply_patch can touch several files: each target is checked, and allow()
+// moves on to the next target until the last one.
+class AllowNext extends Error {}
+let deferAllow = false;
+
 function allow(): never {
+  if (deferAllow) throw new AllowNext();
+  // Claude-protocol hosts named by --host parse stdout JSON against their own schema: print nothing.
+  if (quietHost) process.exit(0);
   console.log(JSON.stringify({
     allow: true,           // Claude Code
     permission: "allow",   // Cursor
@@ -56,6 +64,39 @@ function allow(): never {
 
 // Set by readInput(). "unknown" writes both the Claude and the Cursor denial.
 let source: "claude" | "cursor" | "unknown" = "unknown";
+
+// --host <id> in the hook command names the host exactly. Hosts with a
+// Claude-style hook API (exit 2 + stderr) use the Claude output path.
+const CLAUDE_STYLE_HOSTS = ["claude-code", "codex", "qwen-code"];
+// codex and qwen-code: allow = exit 0 with no stdout, deny = exit 2 with stderr only.
+const QUIET_HOSTS = ["codex", "qwen-code"];
+const quietHost = (() => {
+  const i = process.argv.indexOf("--host");
+  return i >= 0 && QUIET_HOSTS.includes(process.argv[i + 1] ?? "");
+})();
+
+function hostArg(): typeof source | null {
+  const i = process.argv.indexOf("--host");
+  const id = i >= 0 ? process.argv[i + 1] : undefined;
+  if (!id) return null;
+  if (CLAUDE_STYLE_HOSTS.includes(id)) return "claude";
+  if (id === "cursor") return "cursor";
+  return null; // unknown value: fall back to the guess
+}
+
+// Qwen Code tool names: run_shell_command is a shell call; edit and write_file write a file.
+const SHELL_TOOLS = ["Bash", "run_shell_command"];
+
+// Codex apply_patch sends the patch text; its file headers (and Move to lines) name the targets.
+// Unreadable patch text gives no target: the normal gate path runs (no silent allow).
+function patchTargets(raw: unknown): string[] {
+  // The patch text can come as a string or as an argv array (["apply_patch", "<patch>"]).
+  const patch = Array.isArray(raw) ? raw.filter((x) => typeof x === "string").join("\n") : raw;
+  if (typeof patch !== "string") return [];
+  const out: string[] = [];
+  for (const m of patch.matchAll(/^[ \t]*\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\r?$/gm)) out.push(m[1].trim());
+  return out;
+}
 
 // Claude Code sends hook_event_name "PreToolUse" with session_id and transcript_path.
 // Cursor sends its own hook_event_name values (beforeShellExecution, preToolUse, ...).
@@ -300,15 +341,21 @@ function shellWritesTo(command: string, startCwd: string, roots: string[], exclu
 }
 
 // shell: the payload is a shell event (Claude Bash, Cursor beforeShellExecution).
-interface HookInput { target: string; command: string | null; cwd: string; shell: boolean }
+interface HookInput { target: string; targets?: string[]; command: string | null; cwd: string; shell: boolean }
 
 async function readInput(): Promise<HookInput> {
   try {
     const stdin = await Bun.stdin.text();
     if (!stdin) return { target: "", command: null, cwd: process.cwd(), shell: false };
     const input = JSON.parse(stdin);
-    source = detectSource(input);
-    const shell = input?.tool_name === "Bash"
+    source = hostArg() ?? detectSource(input);
+    const cwd0 = typeof input?.cwd === "string" && input.cwd ? input.cwd : process.cwd();
+    if (input?.tool_name === "apply_patch") {
+      const paths = patchTargets(input?.tool_input?.command)
+        .map((p) => realTarget(resolve(cwd0, p)));
+      return { target: paths[0] ?? "", targets: paths, command: null, cwd: cwd0, shell: false };
+    }
+    const shell = SHELL_TOOLS.includes(input?.tool_name)
       || input?.hook_event_name === "beforeShellExecution"
       || (input !== null && typeof input === "object" && "command" in input);
     const cwd = typeof input?.cwd === "string" && input.cwd ? input.cwd : process.cwd();
@@ -335,8 +382,8 @@ async function readInput(): Promise<HookInput> {
 const READ_ONLY_MESSAGE =
   "This repo is read-only (manifest readOnly: true). It is the legacy source of truth. The gate override does not lift this block.";
 
-async function main() {
-  const { target, command, cwd, shell } = await readInput();
+async function main(input: HookInput) {
+  const { target, command, cwd, shell } = input;
 
   // Shell commands: only the readOnly repo check applies. Everything else is allowed.
   // A shell event without a usable command is allowed too (not the Edit/Write gate).
@@ -426,7 +473,21 @@ async function main() {
 
 // Top-level await: on Windows, Bun exits early (code 0, no output) if main() is
 // not awaited while it waits on stdin, which would allow every write.
-await main().catch((err) => {
+async function run() {
+  const input = await readInput();
+  const targets = input.targets?.length ? input.targets : [input.target];
+  for (let i = 0; i < targets.length; i++) {
+    deferAllow = i < targets.length - 1;
+    try {
+      await main({ ...input, target: targets[i] });
+    } catch (err) {
+      if (err instanceof AllowNext) continue;
+      throw err;
+    }
+  }
+}
+
+await run().catch((err) => {
   console.error("brainstorm-gate hook error:", err);
   process.exit(1);
 });
