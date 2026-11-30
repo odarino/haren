@@ -31,3 +31,12 @@ Master registry of all artifacts in this Haren workspace.
 | DESIGN-004 | design | multi-model | approved | artifacts/04-plans/multi-model/design.md |
 | TASKS-004 | tasks | multi-model | approved | artifacts/04-plans/multi-model/tasks.md |
 | CHECKLIST-002 | checklist | multi-model | approved | artifacts/04-plans/multi-model/checklist.md |
+| SESSION-013 | session-log | multi-model | draft | artifacts/05-implementation/multi-model/task-1-executor-config-and-secret-rules.md |
+| SESSION-014 | session-log | multi-model | draft | artifacts/05-implementation/multi-model/task-2-task-parser-and-tasks-template-lines.md |
+| SESSION-015 | session-log | multi-model | draft | artifacts/05-implementation/multi-model/task-3-worktree-helpers.md |
+| SESSION-016 | session-log | multi-model | draft | artifacts/05-implementation/multi-model/task-4-spawn-with-timeout-and-process-group-kill.md |
+| SESSION-017 | session-log | multi-model | draft | artifacts/05-implementation/multi-model/task-5-violations-run-numbers-and-result-files.md |
+| SESSION-018 | session-log | multi-model | draft | artifacts/05-implementation/multi-model/task-6-brief-template-and-renderer.md |
+| SESSION-019 | session-log | multi-model | draft | artifacts/05-implementation/multi-model/task-7-haren-exec-command-and-run-flow.md |
+| SESSION-020 | session-log | multi-model | draft | artifacts/05-implementation/multi-model/task-8-implement-and-plan-skills.md |
+| SESSION-021 | session-log | multi-model | draft | artifacts/05-implementation/multi-model/task-9-docs-and-manual-verification.md |
