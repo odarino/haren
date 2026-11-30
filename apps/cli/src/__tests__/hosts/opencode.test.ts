@@ -60,6 +60,11 @@ describe("gate notes", () => {
     ).toBe(true);
   });
 
+  it("tells qwen-code users to trust the folder", () => {
+    const [note] = gateNotes(["qwen-code"]);
+    expect(note).toContain("security.folderTrust.enabled");
+  });
+
   it("init prints the note for opencode", async () => {
     const dir = await mkdtemp(join(tmpdir(), "haren-init-oc-"));
     try {

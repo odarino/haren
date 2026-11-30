@@ -20,6 +20,8 @@ export const qwenCode: HostAdapter = {
       gateCommand(ctx.harenName, "qwen-code"),
     ),
   ],
+  gateNote:
+    "Qwen Code loads project hooks only in a trusted folder. Set security.folderTrust.enabled in ~/.qwen/settings.json and trust this folder, or run qwen here once and approve the hook. Until then the gate works only through the instructions.",
   detect: (ws) => existsSync(join(ws, ".qwen")),
   /** cwd is set by the caller when it spawns the process. */
   exec: ({ prompt, model }) => [
