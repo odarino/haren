@@ -40,13 +40,13 @@
         "task-5-violations-run-numbers-and-result-files": "evaluating",
         "task-6-brief-template-and-renderer": "evaluating",
         "task-7-haren-exec-command-and-run-flow": "evaluating",
-        "task-8-implement-and-plan-skills": "pending",
+        "task-8-implement-and-plan-skills": "evaluating",
         "task-9-docs-and-manual-verification": "pending"
       },
       "lastCommit": {
-        "default": "f5b79ff"
+        "default": "27b7406"
       },
-      "lastUpdated": "2026-11-30T06:33:49.015Z",
+      "lastUpdated": "2026-11-30T06:33:57.261Z",
       "units": {},
       "branch": "feat/multi-model",
       "repos": [

@@ -74,11 +74,11 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 8: Implement and plan skills
 
-- [ ] Tests: `multi-model-skills.test.ts` checks that the implement skill section names `haren exec`, `--retry`, `--feedback`, `--clean`, `git merge --no-ff`, and the three user options; the plan skill section names `**Test:**` and `**Repo:**`
-- [ ] Files: `content/skills/implement/SKILL.md`, `content/skills/plan/SKILL.md`, the test
-- [ ] Guard: new text in one section per skill, which starts with the `multi-model` flag condition; text outside the section unchanged (diff check)
-- [ ] Edit `content/` only. Do not edit `.haren-dev/skills` or `.claude/skills`
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: `multi-model-skills.test.ts` checks that the implement skill section names `haren exec`, `--retry`, `--feedback`, `--clean`, `git merge --no-ff`, and the three user options; the plan skill section names `**Test:**` and `**Repo:**`
+- [x] Files: `content/skills/implement/SKILL.md`, `content/skills/plan/SKILL.md`, the test
+- [x] Guard: new text in one section per skill, which starts with the `multi-model` flag condition; text outside the section unchanged (diff check)
+- [x] Edit `content/` only. Do not edit `.haren-dev/skills` or `.claude/skills`
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 9: Docs and manual verification
 
