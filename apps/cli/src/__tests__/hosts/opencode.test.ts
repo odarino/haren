@@ -53,7 +53,7 @@ describe("opencode host", () => {
 
 describe("gate notes", () => {
   it("are listed for level 1 and 2 hosts only", () => {
-    const notes = gateNotes(["claude-code", "codex", "opencode", "kimi-code", "agents-md"]);
+    const notes = gateNotes(["claude-code", "opencode", "kimi-code", "agents-md"]);
     expect(notes).toHaveLength(3);
     expect(
       notes.every((n) => n.includes("brainstorming gate works only through the instructions")),
@@ -63,6 +63,11 @@ describe("gate notes", () => {
   it("tells qwen-code users to trust the folder", () => {
     const [note] = gateNotes(["qwen-code"]);
     expect(note).toContain("security.folderTrust.enabled");
+  });
+
+  it("tells codex users to review the hook", () => {
+    const [note] = gateNotes(["codex"]);
+    expect(note).toContain("/hooks");
   });
 
   it("init prints the note for opencode", async () => {
