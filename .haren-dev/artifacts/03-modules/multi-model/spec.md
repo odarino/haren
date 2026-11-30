@@ -16,6 +16,7 @@ owner: BA
 | 2026-11-30 | STORY-002, STORY-007 | A task runs in one repo: `**Repo:** <key>` line, optional when the module has one repo. Worktree `<repo>/.haren-worktrees/<module>-<n>` | Plan decision 2 |
 | 2026-11-30 | STORY-002, STORY-007 | Base branch = branch checked out in the repo at run time, saved as `baseBranch` in the result; detached HEAD is refused; the skill merges into `baseBranch` | Plan decision 3 |
 | 2026-11-30 | STORY-002, STORY-003 | After the run, the CLI commits all worktree changes on `exec/<module>/<n>` (`exec(<module>): task <n> run <k>`); diff and violations use `baseBranch...exec/<module>/<n>` | Plan decision 4 |
+| 2026-11-30 | STORY-005, STORY-007 | `--clean` moves run files to `cleaned-<time>/` and the next run starts at 1; `--retry` and `--feedback` go together | Evaluation attempt 1: after `--clean` a task could not run again |
 
 ## Requirements
 
@@ -45,8 +46,8 @@ owner: BA
    8. Writes `result-<n>.json` and the log.
    9. Records `exec.started` and `exec.finished` events.
    10. Prints the result path and exits. It does not review.
-5. `haren exec --retry --feedback <file>` runs steps 3–10 again in the same worktree. The new brief includes the feedback. The command refuses to run when the run count would exceed `1 + maxRetries`.
-6. `haren exec --clean --module <m> --task <id>` removes the worktree and the `exec/...` branch.
+5. `haren exec --retry --feedback <file>` (the two flags go together) runs steps 3–10 again in the same worktree. The new brief includes the feedback. The command refuses to run when the run count would exceed `1 + maxRetries`.
+6. `haren exec --clean --module <m> --task <id>` removes the worktree and the `exec/...` branch, and moves the run files to `artifacts/05-exec/<module>/<task>/cleaned-<time>/`. The next run starts at 1.
 7. Result file:
    ```json
    {
