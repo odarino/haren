@@ -1,4 +1,5 @@
 import { getHost, listHosts } from "../hosts/registry";
+import type { HostAdapter } from "../hosts/types";
 import { isExperimental } from "../workspace/experimental";
 import type { Manifest } from "../workspace/manifest";
 
@@ -29,7 +30,10 @@ function execRunners(): string[] {
     .map((h) => h.id);
 }
 
-export function readExecutorConfig(m: Manifest): ExecutorConfig {
+export function readExecutorConfig(
+  m: Manifest,
+  lookup: (id: string) => HostAdapter | undefined = getHost,
+): ExecutorConfig {
   const models = m.models as Record<string, unknown> | undefined;
   const b = models && typeof models === "object" ? models.executor : undefined;
   if (!b || typeof b !== "object" || Array.isArray(b)) {
@@ -40,8 +44,8 @@ export function readExecutorConfig(m: Manifest): ExecutorConfig {
   const e = b as Record<string, unknown>;
 
   const runner = e.runner;
-  const host = typeof runner === "string" ? getHost(runner) : undefined;
-  if (!host || !host.exec) {
+  const host = typeof runner === "string" ? lookup(runner) : undefined;
+  if (!host?.exec) {
     throw new Error(`manifest models.executor.runner must be one of: ${execRunners().join(", ")}`);
   }
 

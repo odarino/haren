@@ -12,6 +12,7 @@ interface ParsedCommand {
     | "migrate"
     | "companion"
     | "experimental"
+    | "exec"
     | "help"
     | "unknown";
   args: string[];
@@ -40,6 +41,7 @@ export function parseArgs(args: string[]): ParsedCommand {
     case "migrate":
     case "companion":
     case "experimental":
+    case "exec":
       return { command, args: rest };
     default:
       return { command: "unknown", args };
@@ -91,6 +93,11 @@ async function main() {
       await experimental(parsed.args);
       break;
     }
+    case "exec": {
+      const { exec } = await import("./commands/exec");
+      await exec(parsed.args);
+      break;
+    }
     case "help":
       console.log("Usage:");
       console.log("  haren init      Set up haren (detects monorepo or multi-repo workspace)");
@@ -132,6 +139,11 @@ async function main() {
       console.log(
         "  haren experimental  enable <name> | disable <name> | list  (multi-host, multi-model)",
       );
+      console.log("  haren exec      Run one planned task with the executor model (multi-model)");
+      console.log(
+        "                  --module <m> --task <n> [--retry] [--feedback <file>] [--clean] [--haren-dir <dir>]",
+      );
+      console.log("                  exit 0 when a result file is written (PASS or FAIL)");
       console.log(
         "  haren companion Visual companion server: start [--foreground] [--open] | status | stop",
       );
@@ -139,7 +151,7 @@ async function main() {
     case "unknown":
       console.error(`Unknown command: ${parsed.args[0]}`);
       console.log(
-        "Usage: haren init | upgrade | agent | plugin | track | migrate | companion | experimental (haren --help)",
+        "Usage: haren init | upgrade | agent | plugin | track | migrate | companion | experimental | exec (haren --help)",
       );
       process.exit(1);
   }

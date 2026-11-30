@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync } from "fs";
-import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import { runGit } from "../../workspace/git";
@@ -63,6 +63,15 @@ describe("assertClean", () => {
   test("untracked files allowed", async () => {
     await writeFile(join(repo, "new.txt"), "x\n");
     await assertClean(repo);
+  });
+  test("changes in the haren folder do not count", async () => {
+    await mkdir(join(repo, ".haren-dev"), { recursive: true });
+    await writeFile(join(repo, ".haren-dev", "progress.json"), "{}\n");
+    await git(["add", "."]);
+    await git(["commit", "-qm", "haren"]);
+    await writeFile(join(repo, ".haren-dev", "progress.json"), '{"x":1}\n');
+    await assertClean(repo, ".haren-dev");
+    await expect(assertClean(repo)).rejects.toThrow(/progress\.json/);
   });
 });
 

@@ -1,0 +1,277 @@
+import { existsSync, realpathSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { isAbsolute, join, relative, resolve } from "node:path";
+import { getHost } from "../hosts/registry";
+import type { HostAdapter } from "../hosts/types";
+import { resolveContentDir } from "../lib/content-dir";
+import { appendEvent } from "../workspace/events";
+import { runGit } from "../workspace/git";
+import { type Manifest, normalizeRepos, parseManifest } from "../workspace/manifest";
+import { type Progress, readProgress } from "../workspace/progress";
+import { renderBrief } from "./brief";
+import { type ExecutorConfig, readExecutorConfig, requireMultiModel, resolveEnv } from "./config";
+import { type ExecResult, checkRunAllowed, isPass, nextRun, writeResult } from "./runs";
+import { runWithTimeout } from "./spawn";
+import { type PlanTask, findTask, resolveTaskRepo } from "./task";
+import { findViolations } from "./violations";
+import {
+  assertClean,
+  baseBranch,
+  commitAll,
+  diffInfo,
+  ensureWorktree,
+  removeWorktree,
+} from "./worktree";
+
+export type HostLookup = (id: string) => HostAdapter | undefined;
+
+export interface ExecTarget {
+  harenDir: string;
+  module: string;
+  task: number;
+  resolveHost?: HostLookup;
+}
+
+export interface RunExecOptions extends ExecTarget {
+  retry?: boolean;
+  /** Path of a feedback file; its text goes into the brief. */
+  feedbackPath?: string;
+  processEnv?: Record<string, string | undefined>;
+  now?: () => Date;
+  /** Test override for the timeout (timeoutMinutes cannot go below 1). */
+  timeoutMs?: number;
+  killGraceMs?: number;
+}
+
+const RUN_STATUSES = ["planned", "implementing"];
+
+async function readManifest(harenDir: string): Promise<Manifest> {
+  const path = join(harenDir, "manifest.yaml");
+  if (!existsSync(path)) throw new Error(`No manifest.yaml in ${harenDir}`);
+  return parseManifest(await readFile(path, "utf-8"));
+}
+
+function checkModuleStatus(progress: Progress, module: string): void {
+  const status = progress.modules?.[module]?.status;
+  if (!status) throw new Error(`Module "${module}" is not in progress.json`);
+  if (!RUN_STATUSES.includes(status)) {
+    throw new Error(
+      `Module "${module}" has status "${status}"; haren exec needs ${RUN_STATUSES.join(" or ")}. Run the plan phase first.`,
+    );
+  }
+}
+
+/** Active plan folder: `iteration-<N>/` when iterations are on and the folder exists. */
+export function activePlanDir(
+  harenDir: string,
+  manifest: Manifest,
+  progress: Progress,
+  module: string,
+): string {
+  const root = join(harenDir, "artifacts", "04-plans", module);
+  const it = manifest.iterations as { enabled?: unknown } | undefined;
+  const n = progress.currentIteration;
+  if (it && it.enabled === true && (typeof n === "number" || typeof n === "string")) {
+    const dir = join(root, `iteration-${n}`);
+    if (existsSync(join(dir, "tasks.md"))) return dir;
+  }
+  return root;
+}
+
+async function frontMatterRepos(harenDir: string, module: string): Promise<string[]> {
+  const path = join(harenDir, "artifacts", "03-modules", module, "module.md");
+  if (!existsSync(path)) return [];
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(await readFile(path, "utf-8"));
+  if (!m) return [];
+  const data = Bun.YAML.parse(m[1]) as { repos?: unknown } | null;
+  const repos = data?.repos;
+  if (Array.isArray(repos)) return repos.filter((r): r is string => typeof r === "string");
+  if (repos && typeof repos === "object") return Object.keys(repos);
+  return [];
+}
+
+/** Module repo keys: progress.json `modules.<m>.repos`, else `module.md` front matter. */
+async function moduleRepoKeys(harenDir: string, progress: Progress, module: string) {
+  const fromProgress = progress.modules?.[module]?.repos;
+  if (fromProgress && fromProgress.length > 0) return fromProgress;
+  return frontMatterRepos(harenDir, module);
+}
+
+/** Repo key → absolute repo folder. `default` (or no repos) = the git repo holding the haren folder. */
+async function repoPath(harenDir: string, manifest: Manifest, key: string): Promise<string> {
+  const repos = normalizeRepos(manifest.repos);
+  const entry = repos[key];
+  if (entry) return resolve(harenDir, entry.path);
+  if (key !== "default") throw new Error(`Repo "${key}" is not in manifest.yaml repos`);
+  const r = await runGit(["rev-parse", "--show-toplevel"], harenDir);
+  if (!r.ok || !r.stdout) {
+    throw new Error(`${harenDir} is not inside a git repository; add the module's repo to repos`);
+  }
+  return r.stdout;
+}
+
+interface TaskContext {
+  manifest: Manifest;
+  planDir: string;
+  task: PlanTask;
+  repo: string;
+}
+
+async function loadTask(t: ExecTarget, manifest: Manifest, progress: Progress) {
+  const planDir = activePlanDir(t.harenDir, manifest, progress, t.module);
+  const tasksPath = join(planDir, "tasks.md");
+  if (!existsSync(tasksPath)) throw new Error(`No tasks.md at ${tasksPath}`);
+  const task = findTask(await readFile(tasksPath, "utf-8"), t.task);
+  if (!task) throw new Error(`Task ${t.task} not found in ${tasksPath}`);
+  const key = resolveTaskRepo(task, await moduleRepoKeys(t.harenDir, progress, t.module));
+  const repo = await repoPath(t.harenDir, manifest, key);
+  return { planDir, task, repo };
+}
+
+async function loadContext(t: ExecTarget): Promise<TaskContext & { progress: Progress }> {
+  const manifest = await readManifest(t.harenDir);
+  const progress = await readProgress(join(t.harenDir, "progress.json"));
+  return { manifest, progress, ...(await loadTask(t, manifest, progress)) };
+}
+
+export function execDir(harenDir: string, module: string, n: number): string {
+  return join(harenDir, "artifacts", "05-exec", module, String(n));
+}
+
+async function briefTemplate(harenDir: string): Promise<string> {
+  const local = join(harenDir, "templates", "task-brief.md");
+  if (existsSync(local)) return readFile(local, "utf-8");
+  return readFile(join(resolveContentDir(), "templates", "task-brief.md"), "utf-8");
+}
+
+function real(p: string): string {
+  try {
+    return realpathSync(p);
+  } catch {
+    return resolve(p);
+  }
+}
+
+/** Haren folder relative to the repo root, or null when it is outside the repo. */
+function harenDirInRepo(repo: string, harenDir: string): string | null {
+  const rel = relative(real(repo), real(harenDir));
+  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return null;
+  return rel.split("\\").join("/");
+}
+
+async function writeBrief(
+  opts: RunExecOptions,
+  ctx: TaskContext,
+  dir: string,
+  run: number,
+): Promise<string> {
+  const feedback = opts.feedbackPath ? await readFile(opts.feedbackPath, "utf-8") : undefined;
+  const brief = renderBrief(await briefTemplate(opts.harenDir), {
+    task: ctx.task,
+    specPath: join(opts.harenDir, "artifacts", "03-modules", opts.module, "spec.md"),
+    designPath: join(ctx.planDir, "design.md"),
+    harenDir: harenDirInRepo(ctx.repo, opts.harenDir) ?? opts.harenDir,
+    feedback,
+  });
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, `brief-${run}.md`), brief);
+  return brief;
+}
+
+async function emit(
+  opts: RunExecOptions,
+  type: "exec.started" | "exec.finished",
+  data: Record<string, unknown>,
+): Promise<void> {
+  const dir = join(opts.harenDir, "events");
+  await mkdir(dir, { recursive: true });
+  await appendEvent(join(dir, "events.jsonl"), {
+    type,
+    module: opts.module,
+    feature: String(opts.task),
+    phase: "implement",
+    timestamp: (opts.now ?? (() => new Date()))().toISOString(),
+    data,
+  });
+}
+
+function loadConfig(manifest: Manifest, opts: RunExecOptions) {
+  requireMultiModel(manifest);
+  const lookup = opts.resolveHost ?? getHost;
+  const config = readExecutorConfig(manifest, lookup);
+  const host = lookup(config.runner);
+  if (!host?.exec) throw new Error(`Runner ${config.runner} has no exec()`);
+  return { config, host: host as HostAdapter & Required<Pick<HostAdapter, "exec">> };
+}
+
+async function prepareRun(opts: RunExecOptions, ctx: TaskContext, config: ExecutorConfig) {
+  if (!ctx.task.test) throw new Error(`Task ${ctx.task.number} has no **Test:** line`);
+  const base = await baseBranch(ctx.repo);
+  const dir = execDir(opts.harenDir, opts.module, opts.task);
+  const run = await nextRun(dir);
+  checkRunAllowed({ run, retry: opts.retry === true, maxRetries: config.maxRetries });
+  if (run === 1) await assertClean(ctx.repo, harenDirInRepo(ctx.repo, opts.harenDir));
+  const wt = await ensureWorktree(ctx.repo, opts.module, opts.task, base);
+  return { base, dir, run, wt };
+}
+
+export async function runExec(
+  opts: RunExecOptions,
+): Promise<{ result: ExecResult; resultPath: string }> {
+  const manifest = await readManifest(opts.harenDir);
+  const { config, host } = loadConfig(manifest, opts);
+  const progress = await readProgress(join(opts.harenDir, "progress.json"));
+  checkModuleStatus(progress, opts.module);
+  const ctx = { manifest, ...(await loadTask(opts, manifest, progress)) };
+  const env = resolveEnv(config.env, opts.processEnv ?? process.env);
+
+  const { base, dir, run, wt } = await prepareRun(opts, ctx, config);
+  const brief = await writeBrief(opts, ctx, dir, run);
+  const argv = host.exec({ prompt: brief, cwd: wt.path, model: config.model, env });
+  await emit(opts, "exec.started", { run, runner: config.runner, model: config.model ?? null });
+
+  const logPath = join(dir, `run-${run}.log`);
+  const timeoutMs = opts.timeoutMs ?? config.timeoutMinutes * 60_000;
+  const spawnOpts = { cwd: wt.path, env, timeoutMs, logPath, killGraceMs: opts.killGraceMs };
+  const exec = await runWithTimeout(argv, spawnOpts);
+  const commit = await commitAll(wt.path, `exec(${opts.module}): task ${opts.task} run ${run}`);
+  const test = ctx.task.test ?? "";
+  // The test command gets no executor env: it must not see the executor secrets.
+  const tests = await runWithTimeout(["sh", "-c", test], { ...spawnOpts, env: {} });
+
+  const diff = await diffInfo(ctx.repo, base, wt.branch);
+  const violations = findViolations(diff.paths, {
+    harenDirRel: harenDirInRepo(ctx.repo, opts.harenDir),
+  });
+  const partial: Omit<ExecResult, "pass"> = {
+    run,
+    runner: config.runner,
+    ...(config.model ? { model: config.model } : {}),
+    exitCode: exec.exitCode,
+    timedOut: exec.timedOut,
+    tests: { command: test, exitCode: tests.exitCode },
+    violations,
+    diffStat: { files: diff.files, insertions: diff.insertions, deletions: diff.deletions },
+    baseBranch: base,
+    branch: wt.branch,
+    worktree: relative(ctx.repo, wt.path),
+    commit,
+    log: relative(opts.harenDir, logPath),
+    retriesLeft: Math.max(0, 1 + config.maxRetries - run),
+  };
+  const result: ExecResult = { ...partial, pass: isPass(partial) };
+  const resultPath = await writeResult(dir, result);
+  await emit(opts, "exec.finished", {
+    run,
+    runner: config.runner,
+    pass: result.pass,
+    timedOut: result.timedOut,
+  });
+  return { result, resultPath };
+}
+
+/** Remove the worktree and the `exec/...` branch. The 05-exec artifacts stay. */
+export async function cleanExec(opts: ExecTarget): Promise<void> {
+  const { repo } = await loadContext(opts);
+  await removeWorktree(repo, opts.module, opts.task);
+}

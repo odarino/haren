@@ -25,8 +25,10 @@ export async function baseBranch(repo: string): Promise<string> {
   throw new Error(`${repo} is on a detached HEAD. Check out a branch first, then run again.`);
 }
 
-export async function assertClean(repo: string): Promise<void> {
-  const out = await git(["status", "--porcelain", "--untracked-files=no"], repo);
+/** Tracked changes block a run. Changes under `ignoreDir` (the haren folder) do not count. */
+export async function assertClean(repo: string, ignoreDir?: string | null): Promise<void> {
+  const spec = ignoreDir ? ["--", ".", `:(exclude)${ignoreDir}`] : [];
+  const out = await git(["status", "--porcelain", "--untracked-files=no", ...spec], repo);
   if (!out) return;
   const files = out
     .split("\n")
