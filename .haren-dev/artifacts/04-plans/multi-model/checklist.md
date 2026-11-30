@@ -64,13 +64,13 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 7: `haren exec` command and run flow
 
-- [ ] Tests: `run.test.ts` with a fake runner covers PASS; test FAIL; violation (fake runner writes into the haren folder); timeout; retry with feedback writes `brief-2.md` and reuses the worktree; fourth run refused; `--clean` removes worktree and branch; base branch has no new commit after a run; `exec.started` and `exec.finished` in events. `commands/exec.ts` test covers flag off (exit 1), module not `planned`/`implementing` (exit 1), missing `--task`, result path printed, exit 0 on a FAIL result
-- [ ] Reuse: `appendEvent` and `EVENT_TYPES` (`workspace/events.ts`); units of Tasks 1–6. No logic copied into `run.ts`
-- [ ] Files: `apps/cli/src/exec/run.ts`, `apps/cli/src/commands/exec.ts`, `fixtures/fake-runner.sh`, `index.ts`, `workspace/events.ts`, both tests
-- [ ] Contract: 10 steps in the order of spec requirement 4; exit code 0 when a result file is written, 1 on setup error
-- [ ] Edge cases: dirty repo and detached HEAD refused before any worktree is made; task without `**Test:**` refused; resolved env never written to the log or the result
-- [ ] Help text in `index.ts` lists all flags
-- [ ] Quality: lint, type check and the full test suite pass
+- [ ] Tests: `run.test.ts` with a fake runner covers PASS; test FAIL; violation (fake runner writes into the haren folder); timeout; retry with feedback writes `brief-2.md` and reuses the worktree; fourth run refused; `--clean` removes worktree and branch; base branch has no new commit after a run; `exec.started` and `exec.finished` in events. `commands/exec.ts` test covers flag off (exit 1), module not `planned`/`implementing` (exit 1), missing `--task`, result path printed, exit 0 on a FAIL result — changed: command tests run in-process like the other command tests; they check that setup errors throw and a FAIL run returns, and `main()` maps a throw to exit 1. All other cases are tested
+- [x] Reuse: `appendEvent` and `EVENT_TYPES` (`workspace/events.ts`); units of Tasks 1–6. No logic copied into `run.ts`
+- [ ] Files: `apps/cli/src/exec/run.ts`, `apps/cli/src/commands/exec.ts`, `fixtures/fake-runner.sh`, `index.ts`, `workspace/events.ts`, both tests — changed: also `__tests__/exec/helpers.ts` (shared temp workspace), `exec/config.ts` (optional host lookup) and `exec/worktree.ts` (`assertClean` ignores the haren folder, so changed `progress.json` does not block a run)
+- [x] Contract: 10 steps in the order of spec requirement 4; exit code 0 when a result file is written, 1 on setup error
+- [x] Edge cases: dirty repo and detached HEAD refused before any worktree is made; task without `**Test:**` refused; resolved env never written to the log or the result
+- [x] Help text in `index.ts` lists all flags
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 8: Implement and plan skills
 
