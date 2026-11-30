@@ -54,10 +54,10 @@ describe("templates", () => {
     expect(brainstormGateScript).not.toContain('includes("/haren/")');
   });
 
-  it("gate script awaits main() at top level", () => {
+  it("gate script awaits run() at top level", () => {
     // On Windows, Bun exits with code 0 and no output when an un-awaited async
     // main() is still waiting on Bun.stdin.text() — the gate then allows every write.
-    expect(brainstormGateScript).toMatch(/^await main\(\)/m);
-    expect(brainstormGateScript).not.toMatch(/^main\(\)/m);
+    expect(brainstormGateScript).toMatch(/^await run\(\)/m);
+    expect(brainstormGateScript).not.toMatch(/^(main|run)\(\)/m);
   });
 });

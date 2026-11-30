@@ -18,6 +18,28 @@ describe("scaffoldWorkspace", () => {
     await rm(parentDir, { recursive: true, force: true });
   });
 
+  it("writes the experimental list to manifest.yaml", async () => {
+    await scaffoldWorkspace(testDir, {
+      project: "test-project",
+      mode: "blueprint",
+      language: "English",
+      experimental: ["multi-host"],
+    });
+    const text = await readFile(join(testDir, "manifest.yaml"), "utf-8");
+    expect(text).toContain("\nexperimental: [multi-host]\n");
+  });
+
+  it("writes hosts: to manifest.yaml", async () => {
+    await scaffoldWorkspace(testDir, {
+      project: "p",
+      mode: "blueprint",
+      language: "English",
+      editor: "cursor",
+    });
+    const text = await readFile(join(testDir, "manifest.yaml"), "utf-8");
+    expect(text).toContain("\nhosts: [cursor]\n");
+  });
+
   it("creates the full directory structure", async () => {
     await scaffoldWorkspace(testDir, {
       project: "test-project",

@@ -12,7 +12,16 @@ import {
   type Layout,
   type RepoEntry,
 } from "../workspace/manifest";
-import { type Editor, detectEditor, writeRootFiles } from "../workspace/root-files";
+import { checkFeature } from "./experimental";
+import {
+  type ExperimentalFeature,
+  isExperimental,
+  readExperimental,
+  readHosts,
+  writeManifestList,
+} from "../workspace/experimental";
+import { type Editor, detectEditor, editorHosts, writeRootFiles } from "../workspace/root-files";
+import { getHost, listHosts, resolveHosts } from "../hosts/registry";
 import { detectLayout, inferLayout, type Detection } from "../workspace/detect";
 import { buildPlan, isNoop, renderPlan, type Plan } from "../workspace/plan";
 import { cloneRepo, gitInit, hasGitDir } from "../workspace/git";
@@ -37,8 +46,11 @@ interface InitOptions {
   language: string;
   iterations?: IterationConfig;
   editor?: Editor;
+  /** Host ids; wins over `editor`. */
+  hosts?: string[];
   layout?: Layout;
   repos?: Record<string, RepoEntry>;
+  experimental?: ExperimentalFeature[];
   /** Runs after the framework files are copied and before the root files are written. */
   beforeRootFiles?: () => Promise<void>;
 }
@@ -277,18 +289,21 @@ export async function scaffoldWorkspace(targetDir: string, options: InitOptions)
   }
 
   // Write manifest.yaml
-  await writeFile(
-    join(targetDir, "manifest.yaml"),
-    buildManifestText({
-      version: HAREN_VERSION,
-      layout: options.layout ?? "monorepo",
-      project: options.project,
-      mode: options.mode,
-      language: options.language,
-      repos: options.repos ?? {},
-      iterations: options.iterations,
-    }),
-  );
+  let manifestText = buildManifestText({
+    version: HAREN_VERSION,
+    layout: options.layout ?? "monorepo",
+    project: options.project,
+    mode: options.mode,
+    language: options.language,
+    repos: options.repos ?? {},
+    iterations: options.iterations,
+  });
+  if (options.experimental?.length) {
+    manifestText = writeManifestList(manifestText, "experimental", options.experimental);
+  }
+  const hosts = options.hosts ?? editorHosts(options.editor ?? "claude-code");
+  manifestText = writeManifestList(manifestText, "hosts", hosts);
+  await writeFile(join(targetDir, "manifest.yaml"), manifestText);
 
   // Write progress.json
   const progressData: Record<string, unknown> = {
@@ -354,8 +369,48 @@ Master registry of all artifacts in this Haren workspace.
   await writeRootFiles({
     workspaceDir: resolve(targetDir, ".."),
     harenDir: targetDir,
-    editor: options.editor ?? "claude-code",
+    hosts,
   });
+  printGateNotes(hosts);
+}
+
+/** For hosts without a gate hook, say that the gate works only through the instructions. */
+export function gateNotes(hosts: string[]): string[] {
+  return hosts.flatMap((id) => {
+    const host = getHost(id);
+    return host?.gateNote ? [`${host.label}: ${host.gateNote}`] : [];
+  });
+}
+
+function printGateNotes(hosts: string[]): void {
+  for (const note of gateNotes(hosts)) console.log(`  \x1b[33m!\x1b[0m ${note}`);
+}
+
+/** Hosts from --hosts or --editor; undefined when neither was given. */
+export function selectHosts(opts: InitArgs, multiHost: boolean): string[] | undefined {
+  if (opts.hosts) return resolveHosts(opts.hosts, multiHost);
+  if (opts.editor) return editorHosts(opts.editor);
+  return undefined;
+}
+
+async function promptHosts(multiHost: boolean): Promise<string[]> {
+  if (!multiHost) {
+    const editor = (await promptSelect(
+      "Which editors do you use?",
+      EDITORS,
+      EDITOR_DESCRIPTIONS,
+      "claude-code",
+    )) as Editor;
+    return editorHosts(editor);
+  }
+  const hosts = listHosts();
+  const picked = await promptMultiSelect(
+    "Which coding agents do you use?",
+    hosts.map((h) => `${h.id.padEnd(12)} ${h.label}${h.experimental ? " (experimental)" : ""}`),
+    [0],
+  );
+  const ids = picked.map((i) => hosts[i]!.id);
+  return ids.length > 0 ? ids : ["claude-code"];
 }
 
 export async function scaffoldSkillMd(targetDir: string): Promise<void> {
@@ -392,6 +447,7 @@ You are operating within the Haren agentic SDLC framework.
 6. Suggest next action based on current state
 
 Visual questions follow the ui mode in manifest.yaml (\`ui.mockups\`: ask | ascii | browser | artifact). See the visual-companion skill.
+Experimental features are listed in manifest.yaml \`experimental:\` (\`multi-host\`, \`multi-model\`); the installed coding agents are in \`hosts:\`.
 
 ## Available Actions
 
@@ -521,6 +577,8 @@ export interface InitArgs {
   yes: boolean;
   dryRun: boolean;
   plugins: string[];
+  experimental?: ExperimentalFeature[];
+  hosts?: string[];
 }
 
 export function parseInitArgs(args: string[]): InitArgs {
@@ -559,6 +617,18 @@ export function parseInitArgs(args: string[]): InitArgs {
         out.plugins.push(value);
         i++;
         break;
+      case "--experimental": {
+        if (value === undefined || value === "" || value.startsWith("-")) {
+          throw new Error("--experimental needs a comma list, for example multi-host");
+        }
+        const names = value
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean);
+        out.experimental = [...new Set(names.map(checkFeature))];
+        i++;
+        break;
+      }
       case "--mode":
         if (!MODES.includes(value as Mode)) {
           throw new Error(
@@ -566,6 +636,18 @@ export function parseInitArgs(args: string[]): InitArgs {
           );
         }
         out.mode = value as Mode;
+        i++;
+        break;
+      case "--hosts":
+        if (value === undefined || value === "" || value.startsWith("-")) {
+          throw new Error("--hosts needs a comma list, for example claude-code,codex");
+        }
+        out.hosts = value
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean);
+        if (out.hosts.length === 0) throw new Error("--hosts needs at least one host");
+        for (const id of out.hosts) resolveHosts([id], true);
         i++;
         break;
       case "--editor":
@@ -604,6 +686,7 @@ export function parseInitArgs(args: string[]): InitArgs {
         break;
     }
   }
+  if (out.editor && out.hosts) throw new Error("Use --editor or --hosts, not both.");
   return out;
 }
 
@@ -753,19 +836,30 @@ async function runSetup(location: HarenLocation, opts: InitArgs): Promise<void> 
     console.log("  Run 'haren upgrade' to migrate it.");
     return;
   }
-  const manifest = parseManifest(await readFile(join(location.harenDir, "manifest.yaml"), "utf-8"));
+  const manifestPath = join(location.harenDir, "manifest.yaml");
+  const manifestText = await readFile(manifestPath, "utf-8");
+  const manifest = parseManifest(manifestText);
   const layout: Layout = manifest.layout ?? "workspace";
-  let editor = opts.editor ?? detectEditor(location.workspaceDir);
-  if (!editor) {
-    editor = canPrompt(opts)
-      ? ((await promptSelect(
-          "Which editors do you use?",
-          EDITORS,
-          EDITOR_DESCRIPTIONS,
-          "claude-code",
-        )) as Editor)
-      : "claude-code";
-  }
+  // Manifest changes (experimental, hosts) are written only after the plan is confirmed.
+  const knownExp = readExperimental(manifest).known;
+  const mergedExp = [...new Set([...knownExp, ...(opts.experimental ?? [])])];
+  if (mergedExp.length !== knownExp.length) manifest.experimental = mergedExp;
+  const multiHost = isExperimental(manifest, "multi-host");
+  const saved = readHosts(manifest);
+  const detected = detectEditor(location.workspaceDir);
+  const hosts =
+    selectHosts(opts, multiHost) ??
+    (saved ? resolveHosts(saved, multiHost) : undefined) ??
+    (detected ? editorHosts(detected) : undefined) ??
+    (canPrompt(opts) ? await promptHosts(multiHost) : ["claude-code"]);
+  const saveManifest = async () => {
+    let text = manifestText;
+    if (mergedExp.length !== knownExp.length) {
+      text = writeManifestList(text, "experimental", mergedExp);
+    }
+    if ((saved ?? []).join(",") !== hosts.join(",")) text = writeManifestList(text, "hosts", hosts);
+    if (text !== manifestText) await writeFile(manifestPath, text);
+  };
 
   const plan = await buildPlan({
     rootDir: location.workspaceDir,
@@ -773,12 +867,13 @@ async function runSetup(location: HarenLocation, opts: InitArgs): Promise<void> 
     layout,
     createHaren: false,
     repos: normalizeRepos(manifest.repos),
-    editor,
+    hosts,
   });
   console.log(`  Found haren folder: ${location.harenDir}`);
   const missing = await missingPlugins(location.harenDir);
   if (isNoop(plan) && opts.plugins.length === 0) {
     if (missing.length === 0) {
+      if (!opts.dryRun) await saveManifest();
       console.log("  Already set up. Run 'haren upgrade' to update framework files.");
       return;
     }
@@ -786,11 +881,12 @@ async function runSetup(location: HarenLocation, opts: InitArgs): Promise<void> 
       console.log(`  Plugins to restore: ${missing.join(", ")}`);
       return;
     }
+    await saveManifest();
     await restoreMissing(opts, location, manifest.project ?? "");
     await writeRootFiles({
       workspaceDir: location.workspaceDir,
       harenDir: location.harenDir,
-      editor,
+      hosts,
     });
     return;
   }
@@ -800,14 +896,16 @@ async function runSetup(location: HarenLocation, opts: InitArgs): Promise<void> 
   if (opts.dryRun) return;
   if ((await confirmOrExit(opts, false)) === "no") return;
 
+  await saveManifest();
   const failed = await applyClones(plan, location.workspaceDir);
   await restoreMissing(opts, location, manifest.project ?? "");
   await setupPlugins(opts, location.workspaceDir, location.harenDir, manifest.project ?? "");
   await writeRootFiles({
     workspaceDir: location.workspaceDir,
     harenDir: location.harenDir,
-    editor,
+    hosts,
   });
+  printGateNotes(hosts);
   printNextSteps();
   if (failed.length > 0) {
     console.error(
@@ -965,17 +1063,23 @@ export async function init(args: string[]): Promise<void> {
       : interactive
         ? await promptIterations()
         : undefined);
-  const editor =
-    opts.editor ??
-    (existingLoc ? (detectEditor(existingLoc.workspaceDir) ?? "claude-code") : undefined) ??
-    (interactive
-      ? ((await promptSelect(
-          "Which editors do you use?",
-          EDITORS,
-          EDITOR_DESCRIPTIONS,
-          "claude-code",
-        )) as Editor)
-      : "claude-code");
+  const multiHost =
+    (opts.experimental ?? []).includes("multi-host") ||
+    (existingManifest ? isExperimental(existingManifest, "multi-host") : false);
+  let hosts: string[];
+  try {
+    const saved = existingManifest ? readHosts(existingManifest) : undefined;
+    hosts =
+      selectHosts(opts, multiHost) ??
+      (saved ? resolveHosts(saved, multiHost) : undefined) ??
+      (existingLoc
+        ? editorHosts(detectEditor(existingLoc.workspaceDir) ?? "claude-code")
+        : undefined) ??
+      (interactive ? await promptHosts(multiHost) : ["claude-code"]);
+  } catch (err) {
+    console.error(`  ${(err as Error).message}`);
+    process.exit(1);
+  }
 
   while (true) {
     if (layout === "workspace" && children.length > 0 && interactive) {
@@ -999,7 +1103,7 @@ export async function init(args: string[]): Promise<void> {
       layout,
       createHaren: true,
       repos,
-      editor,
+      hosts,
       manifestPreview: `layout: ${layout}\n${renderReposBlock(repos)}`,
     });
     console.log("");
@@ -1019,9 +1123,15 @@ export async function init(args: string[]): Promise<void> {
       mode,
       language,
       iterations,
-      editor,
+      hosts,
       layout,
       repos,
+      experimental: [
+        ...new Set([
+          ...(existingManifest ? readExperimental(existingManifest).known : []),
+          ...(opts.experimental ?? []),
+        ]),
+      ],
       beforeRootFiles: () => setupPlugins(opts, rootDir, harenDir, project),
     });
     if (layout === "workspace" && !hasGitDir(harenDir)) {

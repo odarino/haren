@@ -18,3 +18,34 @@ describe("cli-detector", () => {
     expect(result).toBe(false);
   });
 });
+
+import { knownCLIs } from "../../agent/cli-detector";
+import { buildCLIArgs } from "../../agent/cli-executor";
+
+describe("cli lists from the host registry", () => {
+  test("lists hosts with exec and keeps the claude and cursor names", () => {
+    expect(knownCLIs()).toEqual([
+      { name: "claude", binary: "claude" },
+      { name: "cursor", binary: "agent" },
+      { name: "codex", binary: "codex" },
+      { name: "qwen-code", binary: "qwen" },
+      { name: "opencode", binary: "opencode" },
+      { name: "kimi-code", binary: "kimi" },
+      { name: "github-copilot-cli", binary: "github-copilot-cli" },
+    ]);
+  });
+  test("buildCLIArgs uses the host exec", () => {
+    expect(buildCLIArgs("claude", "hi")).toEqual(["claude", "-p", "hi"]);
+    expect(buildCLIArgs("cursor", "hi")).toEqual(["agent", "--print", "--trust", "hi"]);
+    expect(buildCLIArgs("codex", "hi")).toEqual([
+      "codex",
+      "exec",
+      "-C",
+      process.cwd(),
+      "-s",
+      "workspace-write",
+      "hi",
+    ]);
+    expect(buildCLIArgs("github-copilot-cli", "hi")).toEqual(["github-copilot-cli", "hi"]);
+  });
+});

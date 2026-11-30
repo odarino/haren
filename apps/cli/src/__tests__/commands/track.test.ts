@@ -134,7 +134,11 @@ describe("haren track", () => {
     expect(m.lastCommit).toEqual({ default: "def456" });
     expect(m.branch).toBe("feat/checkout");
     expect(m.repos).toEqual(["default"]);
-    expect((await events())[0]).toMatchObject({ type: "commit", module: "checkout", repo: "default" });
+    expect((await events())[0]).toMatchObject({
+      type: "commit",
+      module: "checkout",
+      repo: "default",
+    });
   });
 
   it("check accepts 'default' when manifest repos is empty", async () => {
@@ -148,7 +152,9 @@ describe("haren track", () => {
     const m = (await progress()).modules.checkout;
     expect(m.lastCommit).toEqual({});
     expect(m.repos).toEqual([]);
-    await expect(run("commit", "checkout", "default", "--remove")).rejects.toThrow(/has no repo key/);
+    await expect(run("commit", "checkout", "default", "--remove")).rejects.toThrow(
+      /has no repo key/,
+    );
   });
 
   it("commit and status --repos use the same repo key rule", async () => {

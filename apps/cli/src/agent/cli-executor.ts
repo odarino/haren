@@ -1,3 +1,5 @@
+import { hostForCli } from "../hosts/registry";
+
 type OutputCallback = (chunk: string, done: boolean) => void;
 
 export async function executeCLI(
@@ -41,11 +43,9 @@ export async function executeCLI(
 }
 
 export function buildCLIArgs(cli: string, prompt: string): string[] {
+  const host = hostForCli(cli);
+  if (host?.exec) return host.exec({ prompt, cwd: process.cwd() });
   switch (cli) {
-    case "claude":
-      return ["claude", "--print", prompt];
-    case "cursor":
-      return ["cursor", "--prompt", prompt];
     case "github-copilot-cli":
       return ["github-copilot-cli", prompt];
     default:

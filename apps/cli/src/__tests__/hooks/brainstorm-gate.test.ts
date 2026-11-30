@@ -415,3 +415,156 @@ describe("review fixes", () => {
     });
   });
 });
+
+describe("--host argument", () => {
+  async function runHost(payload: unknown, host?: string): Promise<GateResult> {
+    const { HAREN_GATE: _ignored, ...base } = process.env;
+    const proc = Bun.spawn(
+      ["bun", join(harenDir, "hooks", "brainstorm-gate.ts"), ...(host ? ["--host", host] : [])],
+      {
+        cwd: root,
+        env: base,
+        stdin: new Blob([JSON.stringify(payload)]),
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    const out = await new Response(proc.stdout).text();
+    const err = await new Response(proc.stderr).text();
+    return { code: await proc.exited, out, err };
+  }
+  const edit = (tool: string, path: string) => ({
+    tool_name: tool,
+    tool_input: { file_path: path },
+  });
+
+  it("--host codex blocks with exit 2 and stderr only", async () => {
+    await progress({ version: 2, modules: {} });
+    const r = await runHost(edit("Edit", join(root, "web", "a.ts")), "codex");
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("haren track override on");
+    expect(r.out).toBe("");
+  });
+
+  it("--host codex reads apply_patch file headers", async () => {
+    await progress(planned(["web"]));
+    const patch = (p: string) => ({
+      tool_name: "apply_patch",
+      tool_input: {
+        command: `*** Begin Patch\n*** Update File: ${p}\n@@\n-a\n+b\n*** End Patch\n`,
+      },
+    });
+    expect((await runHost(patch("api/a.ts"), "codex")).code).toBe(2);
+    expect((await runHost(patch("web/a.ts"), "codex")).code).toBe(0);
+  });
+
+  it("--host codex reads Move to lines of apply_patch", async () => {
+    await progress(planned(["web"]));
+    const moved = {
+      tool_name: "apply_patch",
+      tool_input: {
+        command:
+          "*** Begin Patch\n*** Update File: web/a.ts\n*** Move to: api/a.ts\n@@\n-a\n+b\n*** End Patch\n",
+      },
+    };
+    expect((await runHost(moved, "codex")).code).toBe(2);
+  });
+
+  it("--host codex allows apply_patch into the haren folder (relative, absolute, argv form)", async () => {
+    await progress({ version: 2, modules: {} });
+    const patch = (p: string) => `*** Begin Patch\n*** Add File: ${p}\n+a\n*** End Patch`;
+    const payloads = [
+      { cwd: root, command: patch("haren/artifacts/x.md") },
+      { cwd: join(root, "haren"), command: patch("artifacts/x.md") },
+      { cwd: root, command: patch(join(harenDir, "artifacts", "x.md")) },
+      { cwd: root, command: ["apply_patch", patch("haren/artifacts/x.md")] },
+      { cwd: root, command: patch("haren/artifacts/x.md").replace(/\n/g, "\r\n") },
+    ];
+    for (const { cwd, command } of payloads) {
+      const r = await runHost(
+        { hook_event_name: "PreToolUse", cwd, tool_name: "apply_patch", tool_input: { command } },
+        "codex",
+      );
+      expect(r.code).toBe(0);
+    }
+    const out = await runHost(
+      {
+        hook_event_name: "PreToolUse",
+        cwd: root,
+        tool_name: "apply_patch",
+        tool_input: { command: patch("web/a.ts") },
+      },
+      "codex",
+    );
+    expect(out.code).toBe(2);
+  });
+
+  it("codex and qwen-code print nothing on stdout for allow and deny", async () => {
+    await progress({ version: 2, modules: {} });
+    for (const host of ["codex", "qwen-code"]) {
+      const ok = await runHost(edit("Edit", join(harenDir, "artifacts", "x.md")), host);
+      expect(ok.code).toBe(0);
+      expect(ok.out).toBe("");
+      const no = await runHost(
+        { hook_event_name: "PreToolUse", ...edit("write_file", join(root, "web", "a.ts")) },
+        host,
+      );
+      expect(no.code).toBe(2);
+      expect(no.out).toBe("");
+      expect(no.err).not.toBe("");
+    }
+    // Cursor and no --host keep the JSON on allow.
+    const cursor = await runHost(edit("Edit", join(harenDir, "x.md")), "cursor");
+    expect(JSON.parse(cursor.out).permission).toBe("allow");
+    const plain = await runHost(edit("Edit", join(harenDir, "x.md")));
+    expect(JSON.parse(plain.out).allow).toBe(true);
+  });
+
+  it("an unreadable apply_patch does not allow silently", async () => {
+    await progress({ version: 2, modules: {} });
+    for (const tool_input of [{}, { command: "" }, { other: 3 }]) {
+      const r = await runHost({ tool_name: "apply_patch", tool_input }, "codex");
+      expect(r.code).toBe(2);
+      expect(r.err).toContain("haren track override on");
+    }
+  });
+
+  it("--host qwen-code maps write_file and run_shell_command", async () => {
+    await progress({ version: 2, modules: {} });
+    const w = await runHost(edit("write_file", join(root, "web", "a.ts")), "qwen-code");
+    expect(w.code).toBe(2);
+    expect(w.out).toBe("");
+    const e = await runHost(edit("edit", join(root, "web", "a.ts")), "qwen-code");
+    expect(e.code).toBe(2);
+    await writeFile(
+      join(harenDir, "manifest.yaml"),
+      "repos:\n  legacy:\n    path: ../web\n    readOnly: true\n",
+    );
+    const sh = await runHost(
+      { tool_name: "run_shell_command", tool_input: { command: "rm web/a.ts" } },
+      "qwen-code",
+    );
+    expect(sh.code).toBe(2);
+    expect(sh.err).toContain("read-only");
+    const ok = await runHost(
+      { tool_name: "run_shell_command", tool_input: { command: "ls" } },
+      "qwen-code",
+    );
+    expect(ok.code).toBe(0);
+  });
+
+  it("without --host or with an unknown value, keeps the guess (Claude and Cursor)", async () => {
+    await progress({ version: 2, modules: {} });
+    const target = join(root, "web", "a.ts");
+    const claude = await runHost({ hook_event_name: "PreToolUse", ...edit("Edit", target) });
+    expect(claude.code).toBe(2);
+    expect(claude.out).toBe("");
+    const cursor = await runHost({ hook_event_name: "preToolUse", ...edit("Write", target) });
+    expect(cursor.code).toBe(2);
+    expect(JSON.parse(cursor.out).permission).toBe("deny");
+    const unknown = await runHost(edit("Edit", target), "vim");
+    expect(unknown.code).toBe(2);
+    expect(unknown.err).not.toBe("");
+    expect(JSON.parse(unknown.out).permission).toBe("deny");
+  });
+});

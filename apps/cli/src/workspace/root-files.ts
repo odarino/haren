@@ -4,9 +4,15 @@ import { basename, dirname, join, relative, resolve, sep } from "path";
 import { resolveContentDir } from "../lib/content-dir";
 import { type PluginManifest, readInstalledManifest } from "../plugins/manifest";
 import { pluginDir, readPlugins } from "../plugins/state";
-import { cursorRuleTemplate, editorConfigTemplate, gateCommand, renderTemplate } from "./templates";
+import { getHost, listHosts } from "../hosts/registry";
+import type { FileSpec } from "../hosts/types";
 
+/** Kept for `--editor` and 1.7.0 callers; maps to host ids with editorHosts(). */
 export type Editor = "claude-code" | "cursor" | "both";
+
+export function editorHosts(editor: Editor): string[] {
+  return editor === "both" ? ["claude-code", "cursor"] : [editor];
+}
 
 export const BLOCK_BEGIN = "<!-- haren:begin -->";
 export const BLOCK_END = "<!-- haren:end -->";
@@ -63,7 +69,7 @@ export function upsertBlock(existing: string | null, body: string, file = "The f
   return `${existing.trimEnd()}\n\n${block}`;
 }
 
-function hasUserContent(existing: string | null): boolean {
+export function hasUserContent(existing: string | null): boolean {
   if (existing === null) return false;
   const begin = existing.indexOf(BLOCK_BEGIN);
   const end = existing.indexOf(BLOCK_END);
@@ -77,7 +83,7 @@ function hasUserContent(existing: string | null): boolean {
   return outside.replace("# Project Instructions", "").trim().length > 0;
 }
 
-function parseJson(existing: string | null, path: string): Record<string, any> {
+export function parseJson(existing: string | null, path: string): Record<string, any> {
   if (existing === null || existing.trim() === "") return {};
   let data: unknown;
   try {
@@ -93,20 +99,30 @@ function parseJson(existing: string | null, path: string): Record<string, any> {
   return data as Record<string, any>;
 }
 
-function withoutGate(entries: unknown): any[] {
+export function withoutGate(entries: unknown): any[] {
   return (Array.isArray(entries) ? entries : []).filter(
     (entry) => !JSON.stringify(entry).includes(GATE_SCRIPT),
   );
 }
 
-export function mergeClaudeSettings(existing: string | null, command: string): string {
-  const data = parseJson(existing, ".claude/settings.json");
+/** Merge a Claude-style `hooks.PreToolUse` gate entry; replaces an old haren gate entry. */
+export function mergeClaudeStyleHook(
+  existing: string | null,
+  path: string,
+  matcher: string,
+  command: string,
+): string {
+  const data = parseJson(existing, path);
   data.hooks ??= {};
   data.hooks.PreToolUse = [
     ...withoutGate(data.hooks.PreToolUse),
-    { matcher: "Edit|Write|Bash", hooks: [{ type: "command", command }] },
+    { matcher, hooks: [{ type: "command", command }] },
   ];
   return `${JSON.stringify(data, null, 2)}\n`;
+}
+
+export function mergeClaudeSettings(existing: string | null, command: string): string {
+  return mergeClaudeStyleHook(existing, ".claude/settings.json", "Edit|Write|Bash", command);
 }
 
 export function mergeCursorHooks(existing: string | null, command: string): string {
@@ -141,7 +157,10 @@ export interface RootFile {
 export interface RootFilesOptions {
   workspaceDir: string;
   harenDir: string;
-  editor: Editor;
+  /** Host ids to install. Wins over `editor`. */
+  hosts?: string[];
+  /** 1.7.0 option; maps to hosts. */
+  editor?: Editor;
   /** Packaged content folder; defaults to resolveContentDir(). */
   contentDir?: string;
 }
@@ -285,50 +304,30 @@ export async function pluginFiles(harenDir: string, only?: string): Promise<Fram
   return files.sort((x, y) => x.path.localeCompare(y.path));
 }
 
-export async function computeRootFiles(o: RootFilesOptions): Promise<RootFile[]> {
-  const name = relative(o.workspaceDir, o.harenDir).split(sep).join("/");
-  const useClaude = o.editor !== "cursor";
-  const useCursor = o.editor !== "claude-code";
-  const command = gateCommand(name);
-  const config = renderTemplate(editorConfigTemplate, name);
-  const framework = await frameworkFiles(o.harenDir, o.contentDir);
+/** Host ids from the options: `hosts`, else `editor`, else claude-code. */
+export function optionHosts(o: { hosts?: string[]; editor?: Editor }): string[] {
+  return o.hosts ?? editorHosts(o.editor ?? "claude-code");
+}
 
-  const specs: {
-    path: string;
-    make: (old: string | null) => string;
-    markdown?: boolean;
-    group?: string;
-  }[] = [];
-  const addFramework = (editorDir: string) => {
-    for (const f of framework) {
-      specs.push({
-        path: `${editorDir}/${f.path}`,
-        make: () => f.content,
-        group: `${editorDir}/${f.group}/`,
-      });
-    }
+export async function computeRootFiles(o: RootFilesOptions): Promise<RootFile[]> {
+  const ctx = {
+    workspaceDir: o.workspaceDir,
+    harenDir: o.harenDir,
+    harenName: relative(o.workspaceDir, o.harenDir).split(sep).join("/"),
+    framework: await frameworkFiles(o.harenDir, o.contentDir),
   };
-  if (useClaude) {
-    specs.push({
-      path: "CLAUDE.md",
-      make: (old) => upsertBlock(old, config, "CLAUDE.md"),
-      markdown: true,
-    });
-    specs.push({ path: ".claude/settings.json", make: (old) => mergeClaudeSettings(old, command) });
-    addFramework(".claude");
-  }
-  if (useCursor) {
-    specs.push({
-      path: ".cursorrules",
-      make: (old) => upsertBlock(old, config, ".cursorrules"),
-      markdown: true,
-    });
-    specs.push({
-      path: ".cursor/rules/haren.mdc",
-      make: () => renderTemplate(cursorRuleTemplate, name),
-    });
-    specs.push({ path: ".cursor/hooks.json", make: (old) => mergeCursorHooks(old, command) });
-    addFramework(".cursor");
+  // Several hosts can emit the same path (AGENTS.md, .agents/skills/...). Shared
+  // builders make them equal, so the first spec wins.
+  const specs: FileSpec[] = [];
+  const seen = new Set<string>();
+  for (const id of optionHosts(o)) {
+    const host = getHost(id);
+    if (!host) throw new Error(`Unknown host: ${id}`);
+    for (const spec of host.files(ctx)) {
+      if (seen.has(spec.path)) continue;
+      seen.add(spec.path);
+      specs.push(spec);
+    }
   }
 
   const files: RootFile[] = [];
@@ -373,12 +372,15 @@ export function summarizeRootFiles(files: RootFile[]): (RootFile & { count?: num
   return out;
 }
 
-/** True when `path` (relative to the workspace) stays inside .claude, .cursor, or is a known root file. */
+/** True when `path` (relative to the workspace) is a root file or stays inside a root folder of a host. */
 export function isSafeRootPath(workspaceDir: string, path: string): boolean {
   const abs = resolve(workspaceDir, path);
   const root = resolve(workspaceDir);
-  if (abs === join(root, "CLAUDE.md") || abs === join(root, ".cursorrules")) return true;
-  return [".claude", ".cursor"].some((d) => abs.startsWith(join(root, d) + sep));
+  return listHosts()
+    .flatMap((h) => h.roots)
+    .some((r) =>
+      r.endsWith("/") ? abs.startsWith(join(root, r.slice(0, -1)) + sep) : abs === join(root, r),
+    );
 }
 
 export async function writeRootFiles(o: RootFilesOptions): Promise<RootFile[]> {

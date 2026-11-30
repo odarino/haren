@@ -11,6 +11,7 @@ interface ParsedCommand {
     | "track"
     | "migrate"
     | "companion"
+    | "experimental"
     | "help"
     | "unknown";
   args: string[];
@@ -38,6 +39,7 @@ export function parseArgs(args: string[]): ParsedCommand {
     case "track":
     case "migrate":
     case "companion":
+    case "experimental":
       return { command, args: rest };
     default:
       return { command: "unknown", args };
@@ -84,6 +86,11 @@ async function main() {
       await companion(parsed.args);
       break;
     }
+    case "experimental": {
+      const { experimental } = await import("./commands/experimental");
+      await experimental(parsed.args);
+      break;
+    }
     case "help":
       console.log("Usage:");
       console.log("  haren init      Set up haren (detects monorepo or multi-repo workspace)");
@@ -93,6 +100,7 @@ async function main() {
       console.log("                  --mode <undecided|explore|blueprint|inherit|migration>");
       console.log("                  --yes|-y  --dry-run  --force");
       console.log("                  --plugin <name|source>  (repeatable)");
+      console.log("                  --experimental <a,b>  (experimental features to enable)");
       console.log(
         "  haren upgrade   Upgrade framework files and migrate manifest/progress (--dry-run, --yes)",
       );
@@ -122,13 +130,16 @@ async function main() {
         "                  gate exit codes: 0 approved, 1 failed, 3 PASS but not approved yet",
       );
       console.log(
+        "  haren experimental  enable <name> | disable <name> | list  (multi-host, multi-model)",
+      );
+      console.log(
         "  haren companion Visual companion server: start [--foreground] [--open] | status | stop",
       );
       break;
     case "unknown":
       console.error(`Unknown command: ${parsed.args[0]}`);
       console.log(
-        "Usage: haren init | upgrade | agent | plugin | track | migrate | companion (haren --help)",
+        "Usage: haren init | upgrade | agent | plugin | track | migrate | companion | experimental (haren --help)",
       );
       process.exit(1);
   }

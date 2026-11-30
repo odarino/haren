@@ -28,7 +28,8 @@ export interface PlanInput {
   layout: Layout;
   createHaren: boolean;
   repos: Record<string, RepoEntry>;
-  editor: Editor;
+  editor?: Editor;
+  hosts?: string[];
   manifestPreview?: string;
 }
 
@@ -40,6 +41,7 @@ export async function buildPlan(input: PlanInput): Promise<Plan> {
     workspaceDir: input.rootDir,
     harenDir: input.harenDir,
     editor: input.editor,
+    hosts: input.hosts,
   });
   for (const file of summarizeRootFiles(rootFiles)) {
     const count = file.count ? `(${file.count} files)` : undefined;

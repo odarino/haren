@@ -25,9 +25,12 @@ import {
   computeRootFiles,
   summarizeRootFiles,
   detectEditor,
+  editorHosts,
   type Editor,
   writeRootFiles,
 } from "../workspace/root-files";
+import { getHost } from "../hosts/registry";
+import { isExperimental, readHosts, writeManifestList } from "../workspace/experimental";
 import { refreshPlugins, restorePlugins } from "../plugins/install";
 import { GATE_SCRIPT_PATH, writeGateScript } from "../workspace/templates";
 
@@ -37,6 +40,8 @@ export interface MigrationPlan {
   gitignore: string | null;
   layout: Layout;
   editor: Editor;
+  /** Host ids from manifest.yaml `hosts:`, or migrated from the detected editor. */
+  hosts: string[];
   steps: string[];
   /** The haren version in manifest.yaml before the upgrade, if any. */
   fromVersion?: string;
@@ -52,6 +57,24 @@ async function moduleRepoKey(harenDir: string, moduleName: string): Promise<stri
       ?.trim()
       .replace(/^["']|["']$/g, "") || undefined
   );
+}
+
+/**
+ * Hosts from `hosts:` that upgrade can refresh. Unknown hosts, and experimental
+ * hosts while multi-host is off, are skipped with a warning.
+ */
+export function usableHosts(saved: string[], multiHost: boolean): string[] {
+  const out: string[] = [];
+  for (const id of saved) {
+    const host = getHost(id);
+    if (!host) console.warn(`  warning: unknown host '${id}' in manifest.yaml hosts:; skipped`);
+    else if (host.experimental && !multiHost) {
+      console.warn(
+        `  warning: host '${id}' is experimental and multi-host is off; skipped. Run: haren experimental enable multi-host`,
+      );
+    } else if (!out.includes(id)) out.push(id);
+  }
+  return out;
 }
 
 export async function planMigration(location: HarenLocation): Promise<MigrationPlan> {
@@ -87,11 +110,20 @@ export async function planMigration(location: HarenLocation): Promise<MigrationP
     }
   }
 
-  const manifestAfter = migrateManifestText(manifestBefore, {
+  let manifestAfter = migrateManifestText(manifestBefore, {
     version: HAREN_VERSION,
     layout,
     repos,
   });
+  const detected = detectEditor(workspaceDir) ?? "claude-code";
+  const saved = readHosts(manifest);
+  const hosts = saved
+    ? usableHosts(saved, isExperimental(manifest, "multi-host"))
+    : editorHosts(detected);
+  if (!saved) {
+    manifestAfter = writeManifestList(manifestAfter, "hosts", hosts);
+    steps.push(`manifest.yaml: add hosts: [${hosts.join(", ")}]`);
+  }
 
   let progress: MigrationPlan["progress"] = null;
   const progressPath = join(harenDir, "progress.json");
@@ -124,8 +156,8 @@ export async function planMigration(location: HarenLocation): Promise<MigrationP
   const gitignore = await planGitignore(harenDir);
   if (gitignore !== null) steps.push(`.gitignore: add ${IGNORED.join(", ")}`);
 
-  const editor = detectEditor(workspaceDir) ?? "claude-code";
-  const rootFiles = await computeRootFiles({ workspaceDir, harenDir, editor });
+  const editor = detected;
+  const rootFiles = await computeRootFiles({ workspaceDir, harenDir, hosts });
   for (const file of summarizeRootFiles(rootFiles).filter((f) => f.changed)) {
     const count = file.count ? ` (${file.count} files)` : "";
     steps.push(`${file.path}: ${file.existed ? "update" : "create"}${count}`);
@@ -137,6 +169,7 @@ export async function planMigration(location: HarenLocation): Promise<MigrationP
     gitignore,
     layout,
     editor,
+    hosts,
     steps,
     fromVersion: hasMarker(manifest) ? String(manifest.haren?.version) : undefined,
   };
@@ -306,7 +339,7 @@ export async function upgrade(args: string[]): Promise<void> {
   await writeRootFiles({
     workspaceDir: location.workspaceDir,
     harenDir: targetDir,
-    editor: migration.editor,
+    hosts: migration.hosts,
   });
 
   console.log(`  \x1b[32m✓\x1b[0m Upgraded ${totalFiles + 2} framework files.`);

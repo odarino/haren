@@ -3,6 +3,44 @@
   "version": 3,
   "phase": "init",
   "status": "active",
-  "modules": {},
-  "dependencies": {}
+  "modules": {
+    "multi-host": {
+      "status": "completed",
+      "currentPhase": "evaluate",
+      "features": {
+        "verify-host-facts": "evaluating",
+        "snapshot-baseline": "evaluating",
+        "experimental-manifest": "evaluating",
+        "experimental-command": "evaluating",
+        "host-registry": "evaluating",
+        "init-hosts": "evaluating",
+        "agents-md-adapter": "evaluating",
+        "gate-host-arg": "evaluating",
+        "codex-qwen-adapters": "evaluating",
+        "opencode-kimi-exec-docs": "evaluating"
+      },
+      "lastCommit": {
+        "default": "4dd3bd5"
+      },
+      "lastUpdated": "2026-11-30T05:02:12.883Z",
+      "units": {},
+      "branch": "feat/multi-host",
+      "repos": [
+        "default"
+      ]
+    },
+    "multi-model": {
+      "status": "decomposed",
+      "currentPhase": "decompose",
+      "features": {},
+      "lastCommit": {},
+      "lastUpdated": "2026-11-28T16:49:52.402Z",
+      "units": {}
+    }
+  },
+  "dependencies": {
+    "multi-model": [
+      "multi-host"
+    ]
+  }
 }
