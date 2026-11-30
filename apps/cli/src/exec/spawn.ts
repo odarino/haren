@@ -94,7 +94,8 @@ export function runWithTimeout(argv: string[], opts: RunWithTimeoutOptions): Pro
       const pid = child.pid;
       if (pid === undefined) return;
       timedOut = true;
-      if (!killGroup(pid, "SIGTERM")) return;
+      // Always arm SIGKILL: SIGTERM can fail (EPERM) while the leader still runs.
+      killGroup(pid, "SIGTERM");
       killTimer = setTimeout(() => {
         killGroup(pid, "SIGKILL");
       }, killGraceMs);
