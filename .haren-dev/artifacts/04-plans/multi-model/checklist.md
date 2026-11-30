@@ -13,45 +13,45 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 1: Executor config and secret rules
 
-- [ ] Tests: `config.test.ts` covers defaults (`maxRetries` 2, `timeoutMinutes` 30); out-of-range values (`maxRetries` 6, `timeoutMinutes` 0); unknown runner and a runner without `exec()` (error lists valid runners); `ANTHROPIC_AUTH_TOKEN: sk-...` rejected; `ANTHROPIC_BASE_URL` plain value accepted; `resolveEnv` with one missing var names only that var; `requireMultiModel` fails when `multi-host` or `multi-model` is off
-- [ ] Reuse: `parseManifest` (`workspace/manifest.ts`), `isExperimental` (`workspace/experimental.ts`), `getHost`/`listHosts` (`hosts/registry.ts`). No second YAML parser
-- [ ] Files: `apps/cli/src/exec/config.ts`, `apps/cli/src/__tests__/exec/config.test.ts`
-- [ ] Contract: `ExecutorConfig {runner, model?, env, maxRetries, timeoutMinutes}` as in design Data Model
-- [ ] Security: no error message or log line contains an env value; tests assert the secret value is absent from the error text
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: `config.test.ts` covers defaults (`maxRetries` 2, `timeoutMinutes` 30); out-of-range values (`maxRetries` 6, `timeoutMinutes` 0); unknown runner and a runner without `exec()` (error lists valid runners); `ANTHROPIC_AUTH_TOKEN: sk-...` rejected; `ANTHROPIC_BASE_URL` plain value accepted; `resolveEnv` with one missing var names only that var; `requireMultiModel` fails when `multi-host` or `multi-model` is off
+- [x] Reuse: `parseManifest` (`workspace/manifest.ts`), `isExperimental` (`workspace/experimental.ts`), `getHost`/`listHosts` (`hosts/registry.ts`). No second YAML parser
+- [x] Files: `apps/cli/src/exec/config.ts`, `apps/cli/src/__tests__/exec/config.test.ts`
+- [x] Contract: `ExecutorConfig {runner, model?, env, maxRetries, timeoutMinutes}` as in design Data Model
+- [x] Security: no error message or log line contains an env value; tests assert the secret value is absent from the error text
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 2: Task parser and tasks template lines
 
-- [ ] Tests: `task.test.ts` covers a task with all lines; a task without `**Repo:**` and `**Test:**`; `## Task 10` not matched by `n = 1`; missing task returns undefined; `resolveTaskRepo` with one repo, with a valid `**Repo:**`, with an unknown repo key, with several repos and no `**Repo:**`
-- [ ] Files: `apps/cli/src/exec/task.ts`, `content/templates/tasks.md`, `apps/cli/src/__tests__/exec/task.test.ts`
-- [ ] Contract: return shape `{number, title, stories, repo?, test?, files, body}`; `**Test:**` value read without backticks
-- [ ] Template: new lines marked optional; existing plans without them still parse
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: `task.test.ts` covers a task with all lines; a task without `**Repo:**` and `**Test:**`; `## Task 10` not matched by `n = 1`; missing task returns undefined; `resolveTaskRepo` with one repo, with a valid `**Repo:**`, with an unknown repo key, with several repos and no `**Repo:**`
+- [x] Files: `apps/cli/src/exec/task.ts`, `content/templates/tasks.md`, `apps/cli/src/__tests__/exec/task.test.ts`
+- [x] Contract: return shape `{number, title, stories, repo?, test?, files, body}`; `**Test:**` value read without backticks
+- [x] Template: new lines marked optional; existing plans without them still parse
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 3: Worktree helpers
 
-- [ ] Tests: `worktree.test.ts` on a temp repo covers detached HEAD error; dirty tracked file error; untracked file allowed; create then reuse (same path, no error); `.git/info/exclude` line written once after two calls; `commitAll` returns sha, and null with no changes; `diffInfo` lists added, changed and deleted paths; `removeWorktree` removes worktree and branch, and runs twice without error
-- [ ] Reuse: `runGit` and `gitEnv` from `workspace/git.ts`. No direct `Bun.spawn("git")`
-- [ ] Files: `apps/cli/src/exec/worktree.ts`, `apps/cli/src/__tests__/exec/worktree.test.ts`
-- [ ] Contract: path `<repo>/.haren-worktrees/<module>-<n>`, branch `exec/<module>/<n>`
-- [ ] Edge cases: commit uses a fixed author from `gitEnv` so it works without a global git identity
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: `worktree.test.ts` on a temp repo covers detached HEAD error; dirty tracked file error; untracked file allowed; create then reuse (same path, no error); `.git/info/exclude` line written once after two calls; `commitAll` returns sha, and null with no changes; `diffInfo` lists added, changed and deleted paths; `removeWorktree` removes worktree and branch, and runs twice without error
+- [x] Reuse: `runGit` and `gitEnv` from `workspace/git.ts`. No direct `Bun.spawn("git")`
+- [x] Files: `apps/cli/src/exec/worktree.ts`, `apps/cli/src/__tests__/exec/worktree.test.ts`
+- [x] Contract: path `<repo>/.haren-worktrees/<module>-<n>`, branch `exec/<module>/<n>`
+- [ ] Edge cases: commit works without a global git identity — changed: `commitAll` passes `-c user.name=haren-exec -c user.email=exec@haren.local` when `user.email` is empty, because `gitEnv` has no author; tested with an empty HOME and GIT_CONFIG_GLOBAL
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 4: Spawn with timeout and process group kill
 
-- [ ] Tests: `spawn.test.ts` covers exit code passthrough; timeout kills the script and its background `sleep` child (child pid gone); `timedOut: true` on timeout; stdout and stderr in the log file; env var visible in child, absent from `process.env` after the run
-- [ ] Reuse: none. `plugins/adapter-run.ts` `runAdapter` kills only the parent (design Existing Code: supersede for exec)
-- [ ] Files: `apps/cli/src/exec/spawn.ts`, `apps/cli/src/__tests__/exec/spawn.test.ts`, `apps/cli/src/__tests__/exec/fixtures/spawn-tree.sh`
-- [ ] Contract: `node:child_process` `spawn` with `detached: true`; SIGTERM to `-pid`, SIGKILL after 5 s
-- [ ] Edge cases: missing binary returns an error result, not an unhandled exception; the test timeout stays short (under 10 s)
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: `spawn.test.ts` covers exit code passthrough; timeout kills the script and its background `sleep` child (child pid gone); `timedOut: true` on timeout; stdout and stderr in the log file; env var visible in child, absent from `process.env` after the run
+- [x] Reuse: none. `plugins/adapter-run.ts` `runAdapter` kills only the parent (design Existing Code: supersede for exec)
+- [x] Files: `apps/cli/src/exec/spawn.ts`, `apps/cli/src/__tests__/exec/spawn.test.ts`, `apps/cli/src/__tests__/exec/fixtures/spawn-tree.sh`
+- [x] Contract: `node:child_process` `spawn` with `detached: true`; SIGTERM to `-pid`, SIGKILL after 5 s
+- [x] Edge cases: missing binary returns an error result, not an unhandled exception; the test timeout stays short (under 10 s)
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 5: Violations, run numbers and result files
 
-- [ ] Tests: `violations.test.ts` covers a path under the haren folder; under `.haren-worktrees/`; absolute path; `../x`; a normal `src/` path not flagged. `runs.test.ts` covers `nextRun` on an empty and a filled folder; first run with `result-1.json` refused; run 4 with `maxRetries` 2 refused with a clear message; `maxRetries` 0 allows only run 1; write then read latest result; `isPass` false for each of the four conditions
-- [ ] Files: `apps/cli/src/exec/violations.ts`, `apps/cli/src/exec/runs.ts`, both tests
-- [ ] Contract: result fields as in spec requirement 7 plus `baseBranch`, `commit`, `pass`
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: `violations.test.ts` covers a path under the haren folder; under `.haren-worktrees/`; absolute path; `../x`; a normal `src/` path not flagged. `runs.test.ts` covers `nextRun` on an empty and a filled folder; first run with `result-1.json` refused; run 4 with `maxRetries` 2 refused with a clear message; `maxRetries` 0 allows only run 1; write then read latest result; `isPass` false for each of the four conditions
+- [x] Files: `apps/cli/src/exec/violations.ts`, `apps/cli/src/exec/runs.ts`, both tests
+- [x] Contract: result fields as in spec requirement 7 plus `baseBranch`, `commit`, `pass`
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 6: Brief template and renderer
 
