@@ -3,7 +3,7 @@ import { cleanExec, type HostLookup, runExec } from "../exec/run";
 import { harenDirFlag, resolveHarenDir } from "../workspace/resolve";
 
 export const EXEC_USAGE =
-  "Usage: haren exec --module <m> --task <n> [--retry] [--feedback <file>] [--clean] [--haren-dir <dir>]";
+  "Usage: haren exec --module <m> --task <n> [--retry --feedback <file>] [--clean] [--haren-dir <dir>]";
 
 export interface ExecArgs {
   module: string;
@@ -28,12 +28,17 @@ export function parseExecArgs(args: string[]): ExecArgs {
   const rawTask = value(args, "--task");
   if (!rawTask) throw new Error(`--task is required\n${EXEC_USAGE}`);
   if (!/^[1-9]\d*$/.test(rawTask)) throw new Error("--task must be a positive integer");
+  const retry = args.includes("--retry");
+  const feedback = value(args, "--feedback");
+  if (retry !== (feedback !== undefined)) {
+    throw new Error("--retry and --feedback <file> go together");
+  }
   return {
     module,
     task: Number(rawTask),
-    retry: args.includes("--retry"),
+    retry,
     clean: args.includes("--clean"),
-    feedback: value(args, "--feedback"),
+    feedback,
     harenDir: harenDirFlag(args),
   };
 }
@@ -57,7 +62,9 @@ export async function exec(args: string[], deps: ExecDeps = {}): Promise<void> {
   };
   if (a.clean) {
     await cleanExec(target);
-    console.log(`  Removed the worktree and branch of ${a.module} task ${a.task}`);
+    console.log(
+      `  Removed the worktree and branch of ${a.module} task ${a.task}; run files moved to cleaned-<time>/`,
+    );
     return;
   }
   const { result, resultPath } = await runExec({

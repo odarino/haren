@@ -64,13 +64,13 @@ In this mode another model writes the code. You review it. Replace step 2 of the
 3. Review the diff against the spec stories and the task. A result with `pass: false` is a FAIL. A result with `pass: true` can still FAIL your review.
 4. PASS:
    - Run `git -C <repo> merge --no-ff <branch>` on `baseBranch`.
-   - Run `haren exec --clean --module <module> --task <n>`.
+   - Run `haren exec --clean --module <module> --task <n>`. It removes the worktree and the branch, and moves the run files to `cleaned-<time>/`.
    - Go on with step 3 of the Implementation Loop (checklist, tracking, session log). The merge commit is the code commit of the task.
 5. FAIL and `retriesLeft` > 0:
    - Write the review points to `artifacts/05-exec/<module>/<n>/feedback-<k>.md`. Each point names the file, the problem and the expected behavior.
    - Run `haren exec --module <module> --task <n> --retry --feedback <that file>`. Then go back to step 2.
 6. FAIL and `retriesLeft` = 0: stop. Ask the user to choose one option, and wait for the answer:
-   - A) Claude fixes the task in the worktree, then you merge as in step 4.
+   - A) Claude fixes the task in the worktree. Commit the fix on `<branch>` in the worktree (`git -C <worktree> commit`), then merge as in step 4.
    - B) Skip the task: `haren track feature <module> <feature> blocked`.
    - C) The user handles the task.
    Never fix the task yourself without this answer.

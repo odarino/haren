@@ -20,6 +20,8 @@ export interface ExecResult {
 }
 
 const RESULT_RE = /^result-(\d+)\.json$/;
+/** A run that stopped before its result still used its number (brief, log). */
+const RUN_FILE_RE = /^(?:result|brief|run)-(\d+)\.(?:json|md|log)$/;
 
 export function isPass(r: Omit<ExecResult, "pass"> | ExecResult): boolean {
   return r.exitCode === 0 && !r.timedOut && r.tests.exitCode === 0 && r.violations.length === 0;
@@ -39,14 +41,21 @@ async function resultRuns(dir: string): Promise<number[]> {
 }
 
 export async function nextRun(dir: string): Promise<number> {
-  return 1 + (await resultRuns(dir)).length;
+  let names: string[];
+  try {
+    names = await readdir(dir);
+  } catch {
+    return 1;
+  }
+  const used = names.map((n) => RUN_FILE_RE.exec(n)).filter((m) => m !== null);
+  return 1 + Math.max(0, ...used.map((m) => Number(m[1])));
 }
 
 export function checkRunAllowed(opts: { run: number; retry: boolean; maxRetries: number }): void {
   const { run, retry, maxRetries } = opts;
   if (!retry && run > 1) {
     throw new Error(
-      "Task already has a result. Use --retry to run again, or --clean to start over.",
+      "Task already has a run. Use --retry --feedback <file> to run again, or --clean to start over.",
     );
   }
   if (retry && run === 1) throw new Error("No earlier run to retry.");

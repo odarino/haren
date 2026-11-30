@@ -81,6 +81,37 @@ describe("runWithTimeout", () => {
     expect(log).toContain("tree-stderr");
   }, 10000);
 
+  test("timeout kills a child that ignores SIGTERM after the leader exits", async () => {
+    const marker = join(dir, "marker");
+    const r = await runWithTimeout(
+      [
+        "sh",
+        "-c",
+        `(trap '' TERM; sleep 1; touch '${marker}') >/dev/null 2>&1 </dev/null & exec sleep 100`,
+      ],
+      { cwd: dir, timeoutMs: 300, killGraceMs: 2000, logPath: join(dir, "f.log") },
+    );
+    expect(r.timedOut).toBe(true);
+    await Bun.sleep(1500);
+    expect(existsSync(marker)).toBe(false);
+  }, 10000);
+
+  test("unsetEnv removes inherited names", async () => {
+    process.env.HAREN_SPAWN_SECRET_X = "s3cret";
+    try {
+      const logPath = join(dir, "g.log");
+      await runWithTimeout(["sh", "-c", 'echo "v=${HAREN_SPAWN_SECRET_X:-none}"'], {
+        cwd: dir,
+        timeoutMs: 5000,
+        logPath,
+        unsetEnv: ["HAREN_SPAWN_SECRET_X"],
+      });
+      expect(readFileSync(logPath, "utf8")).toContain("v=none");
+    } finally {
+      delete process.env.HAREN_SPAWN_SECRET_X;
+    }
+  });
+
   test("missing binary resolves with error", async () => {
     const logPath = join(dir, "e.log");
     const r = await runWithTimeout(["definitely-not-a-real-binary-xyz"], {

@@ -141,7 +141,7 @@ async function main() {
       );
       console.log("  haren exec      Run one planned task with the executor model (multi-model)");
       console.log(
-        "                  --module <m> --task <n> [--retry] [--feedback <file>] [--clean] [--haren-dir <dir>]",
+        "                  --module <m> --task <n> [--retry --feedback <file>] [--clean] [--haren-dir <dir>]",
       );
       console.log("                  exit 0 when a result file is written (PASS or FAIL)");
       console.log(

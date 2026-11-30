@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { createWriteStream, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
@@ -15,6 +15,8 @@ export interface RunWithTimeoutOptions {
   logPath: string;
   /** Delay between SIGTERM and SIGKILL. Default 5000. */
   killGraceMs?: number;
+  /** Names removed from the inherited env (for example the executor secrets). */
+  unsetEnv?: string[];
 }
 
 function killGroup(pid: number, signal: NodeJS.Signals): boolean {
@@ -42,10 +44,13 @@ export function runWithTimeout(argv: string[], opts: RunWithTimeoutOptions): Pro
     let settled = false;
     let termTimer: ReturnType<typeof setTimeout> | undefined;
     let killTimer: ReturnType<typeof setTimeout> | undefined;
+    let child: ChildProcess | undefined;
 
     const finish = (exitCode: number | null) => {
       if (settled) return;
       settled = true;
+      // The leader can exit on SIGTERM while a child ignores it: kill the rest of the group now.
+      if (timedOut && child?.pid !== undefined) killGroup(child.pid, "SIGKILL");
       if (termTimer) clearTimeout(termTimer);
       if (killTimer) clearTimeout(killTimer);
       const result: SpawnResult = { exitCode, timedOut };
@@ -61,9 +66,11 @@ export function runWithTimeout(argv: string[], opts: RunWithTimeoutOptions): Pro
       return;
     }
 
-    const child = spawn(cmd, args, {
+    const env: Record<string, string | undefined> = { ...process.env, ...opts.env };
+    for (const name of opts.unsetEnv ?? []) delete env[name];
+    child = spawn(cmd, args, {
       cwd: opts.cwd,
-      env: { ...process.env, ...opts.env },
+      env,
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
     });

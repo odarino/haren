@@ -20,6 +20,7 @@ describe("content: multi-model skills", () => {
       "merge --no-ff",
       "retriesLeft",
       "A) Claude fixes the task in the worktree",
+      "Commit the fix on `<branch>`",
       "B) Skip the task",
       "C) The user handles the task",
       "Never fix the task yourself without this answer",

@@ -111,3 +111,10 @@ export function requireMultiModel(m: Manifest): void {
     );
   }
 }
+
+/** Names of the process env variables that `env` reads through `${NAME}`. */
+export function referencedVars(env: Record<string, string>): string[] {
+  const names = new Set<string>();
+  for (const v of Object.values(env)) for (const m of v.matchAll(VAR_ANY)) names.add(m[1] ?? "");
+  return [...names].filter(Boolean);
+}

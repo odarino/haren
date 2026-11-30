@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cleanExec, execDir, runExec, type RunExecOptions } from "../../exec/run";
 import { execBranch, worktreePath } from "../../exec/worktree";
@@ -149,6 +149,37 @@ describe("runExec", () => {
     expect(existsSync(worktreePath(ws.repo, "m", 1))).toBe(false);
     const branches = await git(["branch", "--list", execBranch("m", 1)], ws.repo);
     expect(branches).toBe("");
-    expect(existsSync(join(execDir(ws.harenDir, "m", 1), "result-1.json"))).toBe(true);
+    const dir = execDir(ws.harenDir, "m", 1);
+    expect(existsSync(join(dir, "result-1.json"))).toBe(false);
+    const archived = (await readdir(dir)).filter((n) => n.startsWith("cleaned-"));
+    expect(archived).toHaveLength(1);
+    expect(existsSync(join(dir, archived[0] ?? "", "result-1.json"))).toBe(true);
+  });
+
+  test("run, clean, run again starts at run 1", async () => {
+    await runExec(opts());
+    await cleanExec(opts());
+    const { result } = await runExec(opts());
+    expect(result.run).toBe(1);
+    expect(result.pass).toBe(true);
+  });
+
+  test("a run that left only a brief does not reuse its number", async () => {
+    const dir = execDir(ws.harenDir, "m", 1);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "brief-1.md"), "x");
+    await expect(runExec(opts())).rejects.toThrow(/already has a run/);
+  });
+
+  test("writes to the real haren folder are a violation", async () => {
+    const host = fakeHost(() => "haren", join(ws.harenDir, "artifacts"));
+    const { result } = await runExec(
+      opts({ resolveHost: (id) => (id === "fake" ? host : undefined) }),
+    );
+    expect(result.pass).toBe(false);
+    expect(result.violations).toContainEqual({
+      path: join("artifacts", "hacked.md"),
+      reason: "haren folder changed during the run",
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { existsSync, realpathSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { getHost } from "../hosts/registry";
 import type { HostAdapter } from "../hosts/types";
@@ -9,7 +9,13 @@ import { runGit } from "../workspace/git";
 import { type Manifest, normalizeRepos, parseManifest } from "../workspace/manifest";
 import { type Progress, readProgress } from "../workspace/progress";
 import { renderBrief } from "./brief";
-import { type ExecutorConfig, readExecutorConfig, requireMultiModel, resolveEnv } from "./config";
+import {
+  type ExecutorConfig,
+  readExecutorConfig,
+  referencedVars,
+  requireMultiModel,
+  resolveEnv,
+} from "./config";
 import { type ExecResult, checkRunAllowed, isPass, nextRun, writeResult } from "./runs";
 import { runWithTimeout } from "./spawn";
 import { type PlanTask, findTask, resolveTaskRepo } from "./task";
@@ -21,6 +27,7 @@ import {
   diffInfo,
   ensureWorktree,
   removeWorktree,
+  worktreePath,
 } from "./worktree";
 
 export type HostLookup = (id: string) => HostAdapter | undefined;
@@ -210,7 +217,9 @@ async function prepareRun(opts: RunExecOptions, ctx: TaskContext, config: Execut
   const dir = execDir(opts.harenDir, opts.module, opts.task);
   const run = await nextRun(dir);
   checkRunAllowed({ run, retry: opts.retry === true, maxRetries: config.maxRetries });
-  if (run === 1) await assertClean(ctx.repo, harenDirInRepo(ctx.repo, opts.harenDir));
+  // A new worktree starts from the base commit: uncommitted base work would be missing.
+  const exists = existsSync(worktreePath(ctx.repo, opts.module, opts.task));
+  if (run === 1 || !exists) await assertClean(ctx.repo, harenDirInRepo(ctx.repo, opts.harenDir));
   const wt = await ensureWorktree(ctx.repo, opts.module, opts.task, base);
   return { base, dir, run, wt };
 }
@@ -233,16 +242,20 @@ export async function runExec(
   const logPath = join(dir, `run-${run}.log`);
   const timeoutMs = opts.timeoutMs ?? config.timeoutMinutes * 60_000;
   const spawnOpts = { cwd: wt.path, env, timeoutMs, logPath, killGraceMs: opts.killGraceMs };
+  const before = await harenSnapshot(opts.harenDir);
   const exec = await runWithTimeout(argv, spawnOpts);
+  const harenChanged = diffSnapshot(before, await harenSnapshot(opts.harenDir));
   const commit = await commitAll(wt.path, `exec(${opts.module}): task ${opts.task} run ${run}`);
   const test = ctx.task.test ?? "";
-  // The test command gets no executor env: it must not see the executor secrets.
-  const tests = await runWithTimeout(["sh", "-c", test], { ...spawnOpts, env: {} });
+  // The test command gets no executor env and not the variables it reads, so tests never see the secrets.
+  const unsetEnv = referencedVars(config.env);
+  const tests = await runWithTimeout(["sh", "-c", test], { ...spawnOpts, env: {}, unsetEnv });
 
   const diff = await diffInfo(ctx.repo, base, wt.branch);
-  const violations = findViolations(diff.paths, {
-    harenDirRel: harenDirInRepo(ctx.repo, opts.harenDir),
-  });
+  const violations = [
+    ...findViolations(diff.paths, { harenDirRel: harenDirInRepo(ctx.repo, opts.harenDir) }),
+    ...harenChanged.map((path) => ({ path, reason: "haren folder changed during the run" })),
+  ];
   const partial: Omit<ExecResult, "pass"> = {
     run,
     runner: config.runner,
@@ -270,8 +283,51 @@ export async function runExec(
   return { result, resultPath };
 }
 
-/** Remove the worktree and the `exec/...` branch. The 05-exec artifacts stay. */
-export async function cleanExec(opts: ExecTarget): Promise<void> {
+/**
+ * Remove the worktree and the `exec/...` branch. The run files move to
+ * `cleaned-<time>/`, so the next run starts again at 1 and the evidence stays.
+ */
+export async function cleanExec(opts: ExecTarget & { now?: () => Date }): Promise<void> {
   const { repo } = await loadContext(opts);
   await removeWorktree(repo, opts.module, opts.task);
+  const dir = execDir(opts.harenDir, opts.module, opts.task);
+  const runFiles = existsSync(dir)
+    ? (await readdir(dir)).filter((n) => /^(?:result|brief|run|feedback)-\d+\./.test(n))
+    : [];
+  if (runFiles.length === 0) return;
+  const stamp = (opts.now ?? (() => new Date()))().toISOString().replace(/[:.]/g, "-");
+  const archive = join(dir, `cleaned-${stamp}`);
+  await mkdir(archive, { recursive: true });
+  for (const n of runFiles) await rename(join(dir, n), join(archive, n));
+}
+
+/** Files of the haren folder with size and mtime, except the files exec itself writes. */
+async function harenSnapshot(harenDir: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const skip = [join("artifacts", "05-exec"), "events"];
+  const walk = async (rel: string): Promise<void> => {
+    if (skip.includes(rel)) return;
+    let names: string[];
+    try {
+      names = await readdir(join(harenDir, rel));
+    } catch {
+      return;
+    }
+    for (const n of names) {
+      const r = rel ? join(rel, n) : n;
+      const st = await stat(join(harenDir, r)).catch(() => null);
+      if (!st) continue;
+      if (st.isDirectory()) await walk(r);
+      else out.set(r, `${st.size}:${st.mtimeMs}`);
+    }
+  };
+  await walk("");
+  return out;
+}
+
+function diffSnapshot(a: Map<string, string>, b: Map<string, string>): string[] {
+  const changed = new Set<string>();
+  for (const [k, v] of a) if (b.get(k) !== v) changed.add(k);
+  for (const k of b.keys()) if (!a.has(k)) changed.add(k);
+  return [...changed].sort();
 }

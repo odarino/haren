@@ -30,12 +30,13 @@ describe("haren exec", () => {
     expect(() => parseExecArgs(["--module", "m", "--task", "0"])).toThrow(/positive integer/);
     expect(() => parseExecArgs(["--module", "m", "--task", "1.5"])).toThrow(/positive integer/);
     expect(() => parseExecArgs(["--task", "1"])).toThrow(/--module is required/);
-    expect(parseExecArgs(["--module", "m", "--task", "3", "--retry"])).toMatchObject({
-      module: "m",
-      task: 3,
-      retry: true,
-      clean: false,
-    });
+    expect(
+      parseExecArgs(["--module", "m", "--task", "3", "--retry", "--feedback", "f.md"]),
+    ).toMatchObject({ module: "m", task: 3, retry: true, clean: false, feedback: "f.md" });
+    expect(() => parseExecArgs(["--module", "m", "--task", "3", "--retry"])).toThrow(/go together/);
+    expect(() => parseExecArgs(["--module", "m", "--task", "3", "--feedback", "f.md"])).toThrow(
+      /go together/,
+    );
   });
 
   test("flag off fails with an enable hint", async () => {

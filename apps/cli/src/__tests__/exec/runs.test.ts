@@ -51,7 +51,7 @@ describe("nextRun", () => {
 describe("checkRunAllowed", () => {
   test("first run with existing result refused", () => {
     expect(() => checkRunAllowed({ run: 2, retry: false, maxRetries: 2 })).toThrow(
-      "Task already has a result. Use --retry to run again, or --clean to start over.",
+      "Task already has a run. Use --retry --feedback <file> to run again, or --clean to start over.",
     );
   });
   test("retry with no earlier run refused", () => {

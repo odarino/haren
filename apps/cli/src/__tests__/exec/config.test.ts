@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { readExecutorConfig, requireMultiModel, resolveEnv } from "../../exec/config";
+import {
+  readExecutorConfig,
+  requireMultiModel,
+  referencedVars,
+  resolveEnv,
+} from "../../exec/config";
 import type { Manifest } from "../../workspace/manifest";
 
 const m = (executor: unknown): Manifest => ({ models: { executor } });
@@ -102,5 +107,13 @@ describe("requireMultiModel", () => {
 
   it("passes when both flags are on", () => {
     expect(() => requireMultiModel({ experimental: ["multi-host", "multi-model"] })).not.toThrow();
+  });
+});
+
+describe("referencedVars", () => {
+  it("lists the variables read through ${NAME}, once each", () => {
+    expect(
+      referencedVars({ A: "${KEY_A}", B: "http://${HOST}/x/${KEY_A}", C: "plain" }).sort(),
+    ).toEqual(["HOST", "KEY_A"]);
   });
 });
