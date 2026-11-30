@@ -17,3 +17,5 @@ sources:
 hooks:
   # on-phase-complete:
   #   - echo "Module ${MODULE} completed ${PHASE}"
+
+hosts: [claude-code, cursor]

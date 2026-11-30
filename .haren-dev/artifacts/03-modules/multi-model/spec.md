@@ -1,7 +1,7 @@
 ---
 module: multi-model
 date: 2026-11-28
-status: draft
+status: approved
 owner: BA
 ---
 
@@ -12,6 +12,11 @@ owner: BA
 | Date | Story | Change | Reason |
 |------|-------|--------|--------|
 | 2026-11-28 | all | First version | Brainstorm with the user: Claude plans and reviews, another model writes code, behind an experimental flag |
+| 2026-11-30 | STORY-002, STORY-009 | `--task <n>` is the number of `## Task <n>` in tasks.md (not `1`). Each task has a `**Test:**` line; with `multi-model` on, `haren exec` fails if it is missing | Plan decision 1 |
+| 2026-11-30 | STORY-002, STORY-007 | A task runs in one repo: `**Repo:** <key>` line, optional when the module has one repo. Worktree `<repo>/.haren-worktrees/<module>-<n>` | Plan decision 2 |
+| 2026-11-30 | STORY-002, STORY-007 | Base branch = branch checked out in the repo at run time, saved as `baseBranch` in the result; detached HEAD is refused; the skill merges into `baseBranch` | Plan decision 3 |
+| 2026-11-30 | STORY-002, STORY-003 | After the run, the CLI commits all worktree changes on `exec/<module>/<n>` (`exec(<module>): task <n> run <k>`); diff and violations use `baseBranch...exec/<module>/<n>` | Plan decision 4 |
+| 2026-11-30 | STORY-005, STORY-007 | `--clean` moves run files to `cleaned-<time>/` and the next run starts at 1; `--retry` and `--feedback` go together | Evaluation attempt 1: after `--clean` a task could not run again |
 
 ## Requirements
 
@@ -32,16 +37,17 @@ owner: BA
 3. Secrets never sit in `manifest.yaml`. An `env` key whose name contains `KEY`, `TOKEN` or `SECRET` must have a `${VAR}` value. Otherwise the command fails. The CLI reads `${VAR}` from the process env at run time. Error messages show the variable name, never the value.
 4. `haren exec --module <m> --task <id>`:
    1. Checks the flag, the module status (`planned` or `implementing`), the runner and its `exec()`.
-   2. Creates the worktree `.haren-worktrees/<module>-<task>` on the branch `exec/<module>/<task>`, from the module branch.
+   2. Creates the worktree `<repo>/.haren-worktrees/<module>-<task>` on the branch `exec/<module>/<task>`, from the branch checked out in the task's repo (`baseBranch`). Refuses a detached HEAD. The task's repo comes from its `**Repo:**` line, or the module's only repo.
    3. Writes the brief `artifacts/05-exec/<module>/<task>/brief-<n>.md` from the spec, design, task and the template.
    4. Runs `adapter.exec()` in the worktree with the timeout. On timeout it kills the whole process group.
-   5. Runs the task's test command in the worktree.
-   6. Checks the diff for forbidden paths: the haren folder, and any path outside the module's repos.
-   7. Writes `result-<n>.json` and the log.
-   8. Records `exec.started` and `exec.finished` events.
-   9. Prints the result path and exits. It does not review.
-5. `haren exec --retry --feedback <file>` runs steps 3–9 again in the same worktree. The new brief includes the feedback. The command refuses to run when the run count would exceed `1 + maxRetries`.
-6. `haren exec --clean --module <m> --task <id>` removes the worktree and the `exec/...` branch.
+   5. Commits all worktree changes on `exec/<module>/<task>` with the message `exec(<module>): task <task> run <n>`.
+   6. Runs the task's test command (its `**Test:**` line) in the worktree.
+   7. Checks the diff `baseBranch...exec/<module>/<task>` for forbidden paths: the haren folder, and any path outside the module's repos.
+   8. Writes `result-<n>.json` and the log.
+   9. Records `exec.started` and `exec.finished` events.
+   10. Prints the result path and exits. It does not review.
+5. `haren exec --retry --feedback <file>` (the two flags go together) runs steps 3–10 again in the same worktree. The new brief includes the feedback. The command refuses to run when the run count would exceed `1 + maxRetries`.
+6. `haren exec --clean --module <m> --task <id>` removes the worktree and the `exec/...` branch, and moves the run files to `artifacts/05-exec/<module>/<task>/cleaned-<time>/`. The next run starts at 1.
 7. Result file:
    ```json
    {
@@ -53,9 +59,11 @@ owner: BA
      "tests": { "command": "bun test", "exitCode": 0 },
      "violations": [],
      "diffStat": { "files": 3, "insertions": 40, "deletions": 5 },
-     "branch": "exec/multi-model/T-003",
-     "worktree": ".haren-worktrees/multi-model-T-003",
-     "log": "artifacts/05-exec/multi-model/T-003/run-1.log",
+     "baseBranch": "feat/multi-model",
+     "branch": "exec/multi-model/3",
+     "worktree": ".haren-worktrees/multi-model-3",
+     "commit": "<sha or null when no change>",
+     "log": "artifacts/05-exec/multi-model/3/run-1.log",
      "retriesLeft": 2
    }
    ```
@@ -63,11 +71,11 @@ owner: BA
 8. Skill `haren-implement`, when `multi-model` is on and the runner is not `claude-code` with no `env`:
    1. Calls `haren exec` for the task. It does not write the code itself.
    2. Reads the result and the diff, and reviews the diff against the spec and the task.
-   3. PASS: merges `exec/<module>/<task>` into the module branch, runs `haren exec --clean`, and updates tracking as usual.
+   3. PASS: merges `exec/<module>/<task>` into `baseBranch`, runs `haren exec --clean`, and updates tracking as usual.
    4. FAIL with retries left: writes feedback and calls `haren exec --retry`.
    5. FAIL with no retries left: asks the user to choose: Claude fixes the task in the worktree, skip the task, or the user handles it. Claude never fixes the task without this answer.
 9. New template `content/templates/task-brief.md`: goal, acceptance criteria, files to read, files to change, interfaces, test command, rules (no writes to the haren folder, no commits on other branches, no files outside the module repos), and a feedback section for retries.
-10. Skill `haren-plan`, when `multi-model` is on, writes each task so that the brief can be built from it alone: files, interfaces, test command.
+10. Skill `haren-plan`, when `multi-model` is on, writes each task so that the brief can be built from it alone: files, interfaces, a `**Test:**` line, and a `**Repo:**` line when the module has more than one repo.
 
 ### Non-Functional
 1. With `multi-model` off, `haren-implement` and `haren-plan` behave as in version 1.7.0.
@@ -86,9 +94,9 @@ owner: BA
   - A missing `DEEPSEEK_API_KEY` at run time fails and prints only the name.
 
 ### STORY-002: Run one task with the executor
-- As the implement skill, I want to run one task in an isolated worktree so that a bad run never touches the module branch.
+- As the implement skill, I want to run one task in an isolated worktree so that a bad run never touches `baseBranch`.
 - Acceptance:
-  - `haren exec --module m --task T-001` creates the worktree and branch, writes `brief-1.md`, `run-1.log`, `result-1.json`.
+  - `haren exec --module m --task 1` creates the worktree and branch, writes `brief-1.md`, `run-1.log`, `result-1.json`.
   - The module branch has no new commits after the run.
   - `exec.started` and `exec.finished` appear in `events/events.jsonl`.
 
@@ -115,9 +123,9 @@ owner: BA
   - Claude edits the worktree only after the user picks "Claude fixes".
 
 ### STORY-007: Merge on PASS
-- As the implement skill, I want a passing task merged and cleaned up so that the module branch moves on.
+- As the implement skill, I want a passing task merged and cleaned up so that `baseBranch` moves on.
 - Acceptance:
-  - On PASS, the skill merges `exec/<module>/<task>` into the module branch and `haren exec --clean` removes the worktree and branch.
+  - On PASS, the skill merges `exec/<module>/<task>` into `baseBranch` and `haren exec --clean` removes the worktree and branch.
 
 ### STORY-008: Chinese models through Claude Code
 - As a user, I want to run DeepSeek, Kimi, GLM or MiniMax as the executor so that I can use cheap models without a new host.

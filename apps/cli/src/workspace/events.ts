@@ -25,6 +25,8 @@ export const EVENT_TYPES = [
   "artifact",
   "gate-override",
   "ui-mode",
+  "exec.started",
+  "exec.finished",
 ] as const;
 
 /** Event types that skills write with `haren track event <type>`. Any other type is also accepted. */

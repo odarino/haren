@@ -8,6 +8,7 @@ Each section lists what changed in one release. `haren upgrade` prints the secti
 - **Experimental features** (`experimental:` in `manifest.yaml`): `haren experimental enable|disable|list <name>` and `haren init --experimental <a,b>`. Known: `multi-host`, `multi-model`. An unknown value prints a warning.
 - **More coding agents (experimental, `multi-host`)**: `haren init --hosts <a,b>` installs haren for `agents-md`, `codex`, `qwen-code`, `opencode` and `kimi-code`, next to `claude-code` and `cursor`. The list is saved as `hosts:` in `manifest.yaml`; `haren upgrade` adds it to existing workspaces. Output for Claude Code and Cursor does not change.
 - The brainstorm gate accepts `--host <id>` and understands Qwen Code and Codex tool names.
+- **Multi-model (experimental, `multi-model`)**: Claude plans and reviews while another agent writes the code. `models.executor` in `manifest.yaml` names the runner (any host with a non-interactive mode), the model, env (`${VAR}` only for secrets), `maxRetries` and `timeoutMinutes`. `haren exec --module <m> --task <n> [--retry --feedback <file>] [--clean]` runs one task in its own git worktree, runs its `**Test:**` command, checks for writes to the haren folder and writes a result file. `haren-implement` reviews, merges or asks for a retry. New template `task-brief.md`; `tasks.md` gains optional `**Repo:**` and `**Test:**` lines.
 
 ## 1.7.0
 

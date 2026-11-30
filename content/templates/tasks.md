@@ -10,6 +10,8 @@ owner: Dev
 ## Task 1: {title}
 
 **Story:** STORY-{NNN}
+**Repo:** {repo key; only when the module has more than one repo}
+**Test:** `{command that runs this task's tests}`
 **Description:** {what to do}
 **Files:**
 - Create: `{path}`

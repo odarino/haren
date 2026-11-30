@@ -53,6 +53,30 @@ For each feature:
    - (c) Commit the haren files (session log, `checklist.md`, `component-catalog.md`, `progress.json` and `events/events.jsonl`) in the haren repo. List the code commits in the message, for example `docs(checkout): task 2 session log — backend@abc1234, frontend@def5678`. In the monorepo layout the haren folder is in the same repo, so (a) and (c) are two commits on the same branch: the code commit first, then the haren commit. In the workspace layout, commit the haren files on the haren repo's current branch. Do not create a module branch in the haren repo.
    - Never push
 
+## Multi-model executor (experimental)
+
+Use this section only when `manifest.yaml` has `multi-model` in `experimental` and a `models.executor` block, and the runner is not `claude-code` with no `env`. In all other cases, skip this section.
+
+In this mode another model writes the code. You review it. Replace step 2 of the Implementation Loop with these steps for each task:
+
+1. Run `haren exec --module <module> --task <n>`. Do not write the code yourself. Do not write to the haren folder while it runs (no session log, no `haren track`): the CLI reports any change there as a violation.
+2. Read the result file that the command prints (`artifacts/05-exec/<module>/<n>/result-<k>.json`). Read the diff: `git -C <repo> diff <baseBranch>...<branch>`, with `baseBranch` and `branch` from the result.
+3. Review the diff against the spec stories and the task. A result with `pass: false` is a FAIL. A result with `pass: true` can still FAIL your review.
+4. PASS:
+   - Run `git -C <repo> merge --no-ff <branch>` on `baseBranch`.
+   - Run `haren exec --clean --module <module> --task <n>`. It removes the worktree and the branch, and moves the run files to `cleaned-<time>/`.
+   - Go on with step 3 of the Implementation Loop (checklist, tracking, session log). The merge commit is the code commit of the task.
+5. FAIL and `retriesLeft` > 0:
+   - Write the review points to `artifacts/05-exec/<module>/<n>/feedback-<k>.md`. Each point names the file, the problem and the expected behavior.
+   - Run `haren exec --module <module> --task <n> --retry --feedback <that file>`. Then go back to step 2.
+6. FAIL and `retriesLeft` = 0: stop. Ask the user to choose one option, and wait for the answer:
+   - A) Claude fixes the task in the worktree. Commit the fix on `<branch>` in the worktree (`git -C <worktree> commit`), then merge as in step 4.
+   - B) Skip the task: `haren track feature <module> <feature> blocked`.
+   - C) The user handles the task.
+   Never fix the task yourself without this answer.
+
+The CLI counts the retries. Do not count them yourself. `haren exec` never merges and never pushes. A failed run keeps its worktree, so you and the user can read it.
+
 ## Fast path
 
 A task is **small** when it changes about 30 lines or fewer, adds no new external dependency and has no schema migration. The plan marks a small module (see the plan skill). For a small task, skip superpowers:subagent-driven-development. Write the failing test, implement, verify and commit in the main session. TDD and the commit steps stay the same. If the user asks for the full path, use superpowers:subagent-driven-development for every task.
