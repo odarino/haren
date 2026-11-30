@@ -55,12 +55,12 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 6: Brief template and renderer
 
-- [ ] Tests: `brief.test.ts` covers a full render; Feedback section present only with feedback; error when the task has no Files or no Test; rules section always present
-- [ ] Reuse: `renderTemplate` from `workspace/templates.ts`
-- [ ] Files: `content/templates/task-brief.md`, `apps/cli/src/exec/brief.ts`, `apps/cli/src/__tests__/exec/brief.test.ts`
-- [ ] Contract: sections Goal, Acceptance criteria, Files to read, Files to change, Interfaces, Test command, Rules, Feedback
-- [ ] Rules text: no writes to the haren folder, no commits, no other branches, no files outside the repo
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] Tests: `brief.test.ts` covers a full render; Feedback section present only with feedback; error when the task has no Files or no Test; rules section always present
+- [ ] Reuse: `renderTemplate` from `workspace/templates.ts` — changed: `renderTemplate` only replaces `{{harenDir}}`; `renderBrief` takes the template text and fills `{{key}}` placeholders itself
+- [x] Files: `content/templates/task-brief.md`, `apps/cli/src/exec/brief.ts`, `apps/cli/src/__tests__/exec/brief.test.ts`
+- [x] Contract: sections Goal, Acceptance criteria, Files to read, Files to change, Interfaces, Test command, Rules, Feedback
+- [x] Rules text: no writes to the haren folder, no commits, no other branches, no files outside the repo
+- [x] Quality: lint, type check and the full test suite pass
 
 ## Task 7: `haren exec` command and run flow
 
