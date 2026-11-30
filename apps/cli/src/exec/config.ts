@@ -1,0 +1,109 @@
+import { getHost, listHosts } from "../hosts/registry";
+import { isExperimental } from "../workspace/experimental";
+import type { Manifest } from "../workspace/manifest";
+
+/** The `models.executor` block. env values stay raw (`${VAR}` unresolved). */
+export interface ExecutorConfig {
+  runner: string;
+  model?: string;
+  env: Record<string, string>;
+  maxRetries: number;
+  timeoutMinutes: number;
+}
+
+const SECRET_KEY = /KEY|TOKEN|SECRET/i;
+const VAR_REF = /^\$\{[A-Za-z_][A-Za-z0-9_]*\}$/;
+const VAR_ANY = /\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
+
+function intInRange(value: unknown, def: number, min: number, max: number, field: string): number {
+  if (value === undefined || value === null) return def;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
+    throw new Error(`manifest models.executor.${field} must be an integer in ${min}..${max}`);
+  }
+  return value;
+}
+
+function execRunners(): string[] {
+  return listHosts()
+    .filter((h) => h.exec)
+    .map((h) => h.id);
+}
+
+export function readExecutorConfig(m: Manifest): ExecutorConfig {
+  const models = m.models as Record<string, unknown> | undefined;
+  const b = models && typeof models === "object" ? models.executor : undefined;
+  if (!b || typeof b !== "object" || Array.isArray(b)) {
+    throw new Error(
+      "manifest.yaml has no models.executor block; add models.executor with at least a runner",
+    );
+  }
+  const e = b as Record<string, unknown>;
+
+  const runner = e.runner;
+  const host = typeof runner === "string" ? getHost(runner) : undefined;
+  if (!host || !host.exec) {
+    throw new Error(`manifest models.executor.runner must be one of: ${execRunners().join(", ")}`);
+  }
+
+  if (e.model !== undefined && e.model !== null && typeof e.model !== "string") {
+    throw new Error("manifest models.executor.model must be a string");
+  }
+
+  const env: Record<string, string> = {};
+  if (e.env !== undefined && e.env !== null) {
+    if (typeof e.env !== "object" || Array.isArray(e.env)) {
+      throw new Error("manifest models.executor.env must be a map of string values");
+    }
+    for (const [k, v] of Object.entries(e.env as Record<string, unknown>)) {
+      if (typeof v !== "string") {
+        throw new Error(`manifest models.executor.env.${k} must be a string`);
+      }
+      if (SECRET_KEY.test(k) && !VAR_REF.test(v)) {
+        throw new Error(
+          `manifest models.executor.env.${k} looks like a secret; do not write it in manifest.yaml, use \${VAR} to read it from the environment`,
+        );
+      }
+      env[k] = v;
+    }
+  }
+
+  return {
+    runner: host.id,
+    model: typeof e.model === "string" && e.model ? e.model : undefined,
+    env,
+    maxRetries: intInRange(e.maxRetries, 2, 0, 5, "maxRetries"),
+    timeoutMinutes: intInRange(e.timeoutMinutes, 30, 1, 240, "timeoutMinutes"),
+  };
+}
+
+/** Replace `${NAME}` references from processEnv. Error lists missing names only. */
+export function resolveEnv(
+  env: Record<string, string>,
+  processEnv: Record<string, string | undefined>,
+): Record<string, string> {
+  const missing: string[] = [];
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(env)) {
+    out[k] = v.replace(VAR_ANY, (_, name: string) => {
+      const val = processEnv[name];
+      if (val === undefined || val === "") {
+        if (!missing.includes(name)) missing.push(name);
+        return "";
+      }
+      return val;
+    });
+  }
+  if (missing.length > 0) {
+    throw new Error(`missing environment variables for models.executor.env: ${missing.join(", ")}`);
+  }
+  return out;
+}
+
+export function requireMultiModel(m: Manifest): void {
+  const off = (["multi-host", "multi-model"] as const).filter((f) => !isExperimental(m, f));
+  if (off.length > 0) {
+    throw new Error(
+      `this command needs experimental features; run: ${off.map((f) => `haren experimental enable ${f}`).join(" && ")}`,
+    );
+  }
+}
