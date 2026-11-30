@@ -96,6 +96,25 @@ describe("runWithTimeout", () => {
     expect(existsSync(marker)).toBe(false);
   }, 10000);
 
+  test("a kill error (EPERM) does not stop the run from resolving", async () => {
+    const real = process.kill;
+    process.kill = ((pid: number, sig?: string | number) => {
+      if (pid < 0) throw Object.assign(new Error("kill EPERM"), { code: "EPERM" });
+      return real(pid, sig);
+    }) as typeof process.kill;
+    try {
+      const r = await runWithTimeout(["sh", "-c", "sleep 1"], {
+        cwd: dir,
+        timeoutMs: 100,
+        killGraceMs: 100,
+        logPath: join(dir, "h.log"),
+      });
+      expect(r.timedOut).toBe(true);
+    } finally {
+      process.kill = real;
+    }
+  }, 10000);
+
   test("unsetEnv removes inherited names", async () => {
     process.env.HAREN_SPAWN_SECRET_X = "s3cret";
     try {

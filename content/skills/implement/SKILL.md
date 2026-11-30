@@ -59,7 +59,7 @@ Use this section only when `manifest.yaml` has `multi-model` in `experimental` a
 
 In this mode another model writes the code. You review it. Replace step 2 of the Implementation Loop with these steps for each task:
 
-1. Run `haren exec --module <module> --task <n>`. Do not write the code yourself.
+1. Run `haren exec --module <module> --task <n>`. Do not write the code yourself. Do not write to the haren folder while it runs (no session log, no `haren track`): the CLI reports any change there as a violation.
 2. Read the result file that the command prints (`artifacts/05-exec/<module>/<n>/result-<k>.json`). Read the diff: `git -C <repo> diff <baseBranch>...<branch>`, with `baseBranch` and `branch` from the result.
 3. Review the diff against the spec stories and the task. A result with `pass: false` is a FAIL. A result with `pass: true` can still FAIL your review.
 4. PASS:

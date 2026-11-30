@@ -19,13 +19,16 @@ export interface RunWithTimeoutOptions {
   unsetEnv?: string[];
 }
 
+/**
+ * Best effort: ESRCH (group gone) and EPERM (macOS, only zombies left) are
+ * normal at this point, and a throw here would leave the run without a result.
+ */
 function killGroup(pid: number, signal: NodeJS.Signals): boolean {
   try {
     process.kill(-pid, signal);
     return true;
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ESRCH") return false;
-    throw e;
+  } catch {
+    return false;
   }
 }
 
