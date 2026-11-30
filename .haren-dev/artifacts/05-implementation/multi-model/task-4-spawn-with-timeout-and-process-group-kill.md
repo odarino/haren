@@ -20,3 +20,4 @@ Task 6 (brief), then Task 7.
 - killGroup is best effort (any kill error returns false); test stubs process.kill with EPERM. default@2f757e0
 - Implement skill: no writes to the haren folder while haren exec runs (review 2 minor on snapshot false FAIL).
 - 807 tests pass.
+- Review 3 minor: SIGKILL timer is armed even when SIGTERM fails. default@41e93e5

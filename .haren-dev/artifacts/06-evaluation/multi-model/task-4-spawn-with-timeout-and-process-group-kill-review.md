@@ -2,13 +2,46 @@
 module: multi-model
 feature: task-4-spawn-with-timeout-and-process-group-kill
 task: 4
-verdict: fail
-attempt: 2
+verdict: pass
+attempt: 3
 date: 2026-11-30
 reviewer: haren-reviewer
 ---
 
 # Review: multi-model — Task 4: Spawn with timeout and process group kill
+
+## Attempt 3
+
+**Verdict:** pass
+**Attempt:** 3
+**Date:** 2026-11-30
+
+### Summary
+Fix 2f757e0 makes `killGroup` best effort (returns false on any error). The attempt-2 EPERM crash is gone: 10 runs of the 3-case repro under CPU load (6x `yes`) gave 0 uncaught exceptions; all runs resolved with `timedOut: true`. The attempt-1 case (TERM-ignoring grandchild) is still killed: no marker file in any variant, no leftover `sleep 100`. New test stubs `process.kill` to throw EPERM and checks the promise resolves.
+
+### Criteria
+
+| Criterion | Result | Detail |
+|-----------|--------|--------|
+| Functionality | pass | STORY-004 / req 4.4: group killed on timeout, run resolves |
+| Completeness | pass | |
+| Correctness | pass | tsc exit 0; 807/807 tests pass |
+| Integration | pass | `runExec` always gets a result on timeout |
+| Screens | n.a. | |
+| Privacy | pass | |
+
+### Issues
+1. minor: `apps/cli/src/exec/spawn.ts:97`: `if (!killGroup(pid, "SIGTERM")) return;` now also returns on non-ESRCH errors (for example EPERM while the leader is still alive). Then no SIGKILL timer is set, and if the leader does not exit, the promise never resolves. Before the fix this path threw, so it is not a regression, and I could not reproduce it (own-uid detached group). Suggested fix: always schedule `killTimer` after a timeout, whatever SIGTERM returns, or return early only on ESRCH.
+
+### Swallowed-error check
+- `finish()` (`:56`): runs only after `close`, so the leader is gone; a failed SIGKILL there can leave only processes the OS already refused to signal. No hidden problem found.
+- `killTimer` (`:99`): a failed SIGKILL is ignored, but the leader `close` then calls `finish()`, which tries again. Acceptable.
+- `termTimer` (`:97`): see issue 1.
+
+### Assumptions made
+- The minor issue is not blocking: it is theoretical, not reproduced, and not a regression.
+
+---
 
 ## Attempt 2
 

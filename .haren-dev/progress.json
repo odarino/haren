@@ -36,7 +36,7 @@
         "task-1-executor-config-and-secret-rules": "passing",
         "task-2-task-parser-and-tasks-template-lines": "passing",
         "task-3-worktree-helpers": "passing",
-        "task-4-spawn-with-timeout-and-process-group-kill": "evaluating",
+        "task-4-spawn-with-timeout-and-process-group-kill": "passing",
         "task-5-violations-run-numbers-and-result-files": "passing",
         "task-6-brief-template-and-renderer": "passing",
         "task-7-haren-exec-command-and-run-flow": "passing",
@@ -44,9 +44,9 @@
         "task-9-docs-and-manual-verification": "passing"
       },
       "lastCommit": {
-        "default": "2f757e0"
+        "default": "41e93e5"
       },
-      "lastUpdated": "2026-11-30T07:09:49.323Z",
+      "lastUpdated": "2026-11-30T07:12:59.277Z",
       "units": {},
       "branch": "feat/multi-model",
       "repos": [

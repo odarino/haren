@@ -5,6 +5,15 @@ task: 4
 date: 2026-11-30
 ---
 
+## Attempt 3 (2026-11-30)
+
+**Attempt:** 3
+
+- `bunx tsc --noEmit -p apps/cli`: exit 0
+- `cd apps/cli && bun test`: 807 pass, 0 fail, 72 files (62 s)
+- Scratch repro r4.ts (closed stdio, open stdio, TERM-ignoring leader) under CPU load (6x `yes`), 10 runs: 0 uncaught, all `timedOut: true`.
+- r3.ts (10 sequential timed-out runs) x3: all ok. r2.ts openstdio/leadertrap/plain: resolved in 320-835 ms, markers m1/m2/m3 not created, no leftover `sleep 100`.
+
 ## Attempt 2 (2026-11-30)
 
 - `bunx tsc --noEmit -p apps/cli`: exit 0
