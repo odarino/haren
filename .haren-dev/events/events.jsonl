@@ -119,3 +119,11 @@
 {"type":"commit","module":"multi-host","repo":"default","sha":"4dd3bd5","timestamp":"2026-11-28T17:41:29.552Z"}
 {"type":"module-status","module":"multi-host","from":"evaluating","to":"completed","phase":"evaluate","timestamp":"2026-11-30T05:02:12.885Z"}
 {"type":"artifact","id":"SESSION-012","artifactType":"session-log","path":"artifacts/05-implementation/multi-host/task-12-gate-codex-fixes.md","status":"draft","module":"multi-host","timestamp":"2026-11-30T05:02:24.985Z"}
+{"type":"artifact","id":"DESIGN-004","artifactType":"design","path":"artifacts/04-plans/multi-model/design.md","status":"draft","module":"multi-model","timestamp":"2026-11-30T05:11:54.618Z"}
+{"type":"artifact","id":"TASKS-004","artifactType":"tasks","path":"artifacts/04-plans/multi-model/tasks.md","status":"draft","module":"multi-model","timestamp":"2026-11-30T05:14:31.744Z"}
+{"type":"artifact","id":"CHECKLIST-002","artifactType":"checklist","path":"artifacts/04-plans/multi-model/checklist.md","status":"draft","module":"multi-model","timestamp":"2026-11-30T06:19:02.715Z"}
+{"type":"artifact","id":"SPEC-002","artifactType":"spec","path":"artifacts/03-modules/multi-model/spec.md","status":"approved","module":"multi-model","timestamp":"2026-11-30T06:19:43.001Z"}
+{"type":"artifact","id":"DESIGN-004","artifactType":"design","path":"artifacts/04-plans/multi-model/design.md","status":"approved","module":"multi-model","timestamp":"2026-11-30T06:19:43.017Z"}
+{"type":"artifact","id":"TASKS-004","artifactType":"tasks","path":"artifacts/04-plans/multi-model/tasks.md","status":"approved","module":"multi-model","timestamp":"2026-11-30T06:19:43.032Z"}
+{"type":"artifact","id":"CHECKLIST-002","artifactType":"checklist","path":"artifacts/04-plans/multi-model/checklist.md","status":"approved","module":"multi-model","timestamp":"2026-11-30T06:19:43.047Z"}
+{"type":"module-status","module":"multi-model","from":"decomposed","to":"planned","phase":"plan","timestamp":"2026-11-30T06:19:43.074Z"}

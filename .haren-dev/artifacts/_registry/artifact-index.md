@@ -11,7 +11,7 @@ Master registry of all artifacts in this Haren workspace.
 | MODULE-001 | module | multi-host | draft | artifacts/03-modules/multi-host/module.md |
 | MODULE-002 | module | multi-model | draft | artifacts/03-modules/multi-model/module.md |
 | SPEC-001 | spec | multi-host | approved | artifacts/03-modules/multi-host/spec.md |
-| SPEC-002 | spec | multi-model | draft | artifacts/03-modules/multi-model/spec.md |
+| SPEC-002 | spec | multi-model | approved | artifacts/03-modules/multi-model/spec.md |
 | DESIGN-003 | design | multi-host | approved | artifacts/04-plans/multi-host/design.md |
 | TASKS-003 | tasks | multi-host | approved | artifacts/04-plans/multi-host/tasks.md |
 | CHECKLIST-001 | checklist | multi-host | approved | artifacts/04-plans/multi-host/checklist.md |
@@ -28,3 +28,6 @@ Master registry of all artifacts in this Haren workspace.
 | SESSION-011 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-11-review-fixes.md |
 | REVIEW-001 | review | multi-host | draft | artifacts/06-evaluation/multi-host/task-10-multi-host-module-review.md |
 | SESSION-012 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-12-gate-codex-fixes.md |
+| DESIGN-004 | design | multi-model | approved | artifacts/04-plans/multi-model/design.md |
+| TASKS-004 | tasks | multi-model | approved | artifacts/04-plans/multi-model/tasks.md |
+| CHECKLIST-002 | checklist | multi-model | approved | artifacts/04-plans/multi-model/checklist.md |
