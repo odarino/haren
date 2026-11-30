@@ -39,14 +39,14 @@
         "task-4-spawn-with-timeout-and-process-group-kill": "evaluating",
         "task-5-violations-run-numbers-and-result-files": "passing",
         "task-6-brief-template-and-renderer": "passing",
-        "task-7-haren-exec-command-and-run-flow": "evaluating",
+        "task-7-haren-exec-command-and-run-flow": "passing",
         "task-8-implement-and-plan-skills": "passing",
         "task-9-docs-and-manual-verification": "passing"
       },
       "lastCommit": {
-        "default": "77be7a3"
+        "default": "2f757e0"
       },
-      "lastUpdated": "2026-11-30T07:02:09.986Z",
+      "lastUpdated": "2026-11-30T07:09:49.323Z",
       "units": {},
       "branch": "feat/multi-model",
       "repos": [

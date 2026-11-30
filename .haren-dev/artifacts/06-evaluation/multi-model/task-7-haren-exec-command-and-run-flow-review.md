@@ -2,11 +2,46 @@
 module: multi-model
 feature: task-7-haren-exec-command-and-run-flow
 task: 7
-verdict: fail
-attempt: 1
+verdict: pass
+attempt: 2
 date: 2026-11-30
 reviewer: haren-reviewer
 ---
+
+# Review: multi-model — Task 7: haren exec command and run flow
+
+## Attempt 2
+
+**Verdict:** pass
+**Attempt:** 2
+**Date:** 2026-11-30
+
+### Summary
+All three attempt-1 issues are fixed and covered by tests. Checked against spec requirements 5 and 6 (changed 2026-11-30). tsc clean, full suite 806/806 pass.
+
+### Verified fixed
+1. `--clean` loop: `cleanExec` (`apps/cli/src/exec/run.ts:290-304`) moves `result|brief|run|feedback-N.*` into `cleaned-<ISO>/`; `nextRun` (`runs.ts:43-52`) reads only the top folder, so the next run is 1. Test `run, clean, run again starts at run 1` passes. Matches requirement 6.
+2. Test env secrets: `referencedVars` (`config.ts:115-120`) plus `unsetEnv` remove the `${VAR}` sources from the test command env (`run.ts:251-252`).
+3. `--retry`/`--feedback` pairing: `commands/exec.ts:31-35` refuses one without the other; usage string updated. Matches requirement 5.
+
+Claimed minor fixes from tasks 3, 5, 8:
+- Dirty check when a retry recreates the worktree: `run.ts:220-222`. Verified in code.
+- Run number reuse: a run with only `brief-N.md`/`run-N.log` keeps its number (`RUN_FILE_RE`, `runs.ts:24`); test passes.
+- Haren folder outside the repo: snapshot of size+mtime before and after the runner (`run.ts:245-247`, `305-333`) skips `artifacts/05-exec` and `events`, which are the only places exec writes. The brief and event are written before the first snapshot. No false positive from exec's own writes. Test `writes to the real haren folder are a violation` passes.
+- Implement skill option A now commits on the exec branch (`content/skills/implement/SKILL.md`).
+
+### Issues
+1. minor: the snapshot (`run.ts:305-325`) flags any change in the haren folder during the run, also one made by the user or the orchestrating Claude session (for example a session log or `progress.json` via `haren track`) while the executor runs (up to `timeoutMinutes`). That gives a false FAIL. Suggest: document in the implement skill that Claude must not write to the haren folder during `haren exec`, or exclude `sessions/`.
+2. minor: size+mtime can miss a same-size rewrite within the file system's mtime granularity (1 s on HFS+/FAT, ns on APFS). Acceptable as best effort; note it in a comment.
+3. dependency: the timeout path of `runExec` uses `runWithTimeout`, which can crash with uncaught EPERM (task 4 attempt 2, issue 1). The fix belongs to task 4.
+
+### Assumptions made
+- Task 4 issue is judged under task 4, not here.
+- Concurrent writes by the orchestrator are treated as a minor, because the spec says only that a run that edits the haren folder is a FAIL.
+
+---
+
+# Attempt 1
 
 # Review: multi-model — Task 7: haren exec command and run flow
 
