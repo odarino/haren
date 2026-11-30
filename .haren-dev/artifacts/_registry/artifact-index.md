@@ -27,3 +27,4 @@ Master registry of all artifacts in this Haren workspace.
 | SESSION-010 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-10-opencode-kimi-exec-docs.md |
 | SESSION-011 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-11-review-fixes.md |
 | REVIEW-001 | review | multi-host | draft | artifacts/06-evaluation/multi-host/task-10-multi-host-module-review.md |
+| SESSION-012 | session-log | multi-host | draft | artifacts/05-implementation/multi-host/task-12-gate-codex-fixes.md |

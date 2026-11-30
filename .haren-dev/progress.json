@@ -5,7 +5,7 @@
   "status": "active",
   "modules": {
     "multi-host": {
-      "status": "evaluating",
+      "status": "completed",
       "currentPhase": "evaluate",
       "features": {
         "verify-host-facts": "evaluating",
@@ -22,7 +22,7 @@
       "lastCommit": {
         "default": "4dd3bd5"
       },
-      "lastUpdated": "2026-11-28T17:41:29.552Z",
+      "lastUpdated": "2026-11-30T05:02:12.883Z",
       "units": {},
       "branch": "feat/multi-host",
       "repos": [
