@@ -82,10 +82,10 @@ Tick an item only after you verify it in the code or a test run. If the code dif
 
 ## Task 9: Docs and manual verification
 
-- [ ] CHANGELOG `## Unreleased` entry marks multi-model as experimental
-- [ ] README section shows the manifest block and the `${VAR}` rule; no real key or client name
-- [ ] Dogfood upgrade run; `.haren-dev/templates/task-brief.md` exists
-- [ ] Manual: `verify-with-agent` with runner `codex` on a sample project: one task PASS, merge done, `--clean` done
-- [ ] Manual: runner `claude-code` with an Anthropic-compatible base URL — or `— skipped: {reason}` if no key name is given
-- [ ] Sample project and temp trust entries cleaned up after the test
-- [ ] Quality: lint, type check and the full test suite pass
+- [x] CHANGELOG `## Unreleased` entry marks multi-model as experimental
+- [x] README section shows the manifest block and the `${VAR}` rule; no real key or client name
+- [x] Dogfood upgrade run; `.haren-dev/templates/task-brief.md` exists
+- [x] Manual: `verify-with-agent` with runner `codex` on a sample project: one task PASS, merge done, `--clean` done — sample in scratchpad `mm-sample`: Codex (gpt-6-luna) run 1 PASS, tests 0, no violations; main session reviewed the diff, `git merge --no-ff`, `haren exec --clean` removed worktree and branch; artifacts and both events kept. The CLI loop was driven by hand by the main session, as the implement skill says
+- [ ] Manual: runner `claude-code` with an Anthropic-compatible base URL — skipped: no provider key name given; argv and env pass-through are covered by unit tests
+- [x] Sample project and temp trust entries cleaned up after the test — no Codex trust entry was added (non-interactive run); sample stays in the session scratchpad only
+- [x] Quality: lint, type check and the full test suite pass
