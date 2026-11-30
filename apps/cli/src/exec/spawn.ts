@@ -1,0 +1,93 @@
+import { spawn } from "node:child_process";
+import { createWriteStream, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+
+export interface SpawnResult {
+  exitCode: number | null;
+  timedOut: boolean;
+  error?: string;
+}
+
+export interface RunWithTimeoutOptions {
+  cwd: string;
+  env?: Record<string, string>;
+  timeoutMs: number;
+  logPath: string;
+  /** Delay between SIGTERM and SIGKILL. Default 5000. */
+  killGraceMs?: number;
+}
+
+function killGroup(pid: number, signal: NodeJS.Signals): boolean {
+  try {
+    process.kill(-pid, signal);
+    return true;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ESRCH") return false;
+    throw e;
+  }
+}
+
+/**
+ * Run argv in its own process group. On timeout, SIGTERM the whole group,
+ * then SIGKILL after killGraceMs. stdout and stderr are appended to logPath.
+ */
+export function runWithTimeout(argv: string[], opts: RunWithTimeoutOptions): Promise<SpawnResult> {
+  const killGraceMs = opts.killGraceMs ?? 5000;
+  mkdirSync(dirname(opts.logPath), { recursive: true });
+  const log = createWriteStream(opts.logPath, { flags: "a" });
+
+  return new Promise<SpawnResult>((resolve) => {
+    let timedOut = false;
+    let error: string | undefined;
+    let settled = false;
+    let termTimer: ReturnType<typeof setTimeout> | undefined;
+    let killTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const finish = (exitCode: number | null) => {
+      if (settled) return;
+      settled = true;
+      if (termTimer) clearTimeout(termTimer);
+      if (killTimer) clearTimeout(killTimer);
+      const result: SpawnResult = { exitCode, timedOut };
+      if (error !== undefined) result.error = error;
+      log.end(() => resolve(result));
+    };
+
+    const [cmd, ...args] = argv;
+    if (!cmd) {
+      error = "empty argv";
+      log.write(`[spawn error] ${error}\n`);
+      finish(null);
+      return;
+    }
+
+    const child = spawn(cmd, args, {
+      cwd: opts.cwd,
+      env: { ...process.env, ...opts.env },
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: true,
+    });
+
+    child.stdout?.pipe(log, { end: false });
+    child.stderr?.pipe(log, { end: false });
+
+    child.on("error", (err) => {
+      error = err.message;
+      log.write(`[spawn error] ${err.message}\n`);
+      // On spawn failure 'close' may not follow; finish here.
+      if (child.pid === undefined) finish(null);
+    });
+
+    child.on("close", (code) => finish(code));
+
+    termTimer = setTimeout(() => {
+      const pid = child.pid;
+      if (pid === undefined) return;
+      timedOut = true;
+      if (!killGroup(pid, "SIGTERM")) return;
+      killTimer = setTimeout(() => {
+        killGroup(pid, "SIGKILL");
+      }, killGraceMs);
+    }, opts.timeoutMs);
+  });
+}
