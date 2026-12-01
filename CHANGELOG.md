@@ -2,7 +2,7 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
-## Unreleased
+## 1.8.0
 
 ### New
 - **Experimental features** (`experimental:` in `manifest.yaml`): `haren experimental enable|disable|list <name>` and `haren init --experimental <a,b>`. Known: `multi-host`, `multi-model`. An unknown value prints a warning.
