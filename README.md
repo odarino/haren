@@ -177,13 +177,15 @@ every repo.
 
 ## Commands
 
-| Command         | What it does                                                                                                                                                                                                                                                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `haren init`    | Set up haren in the current directory: scaffold a new haren folder, or set up a cloned one. Interactive, or pass flags (below).                                                                                                                                                                                                |
-| `haren upgrade` | Update framework files in an existing haren folder to the installed version, and migrate old `manifest.yaml` / `progress.json`. It also restores missing plugins from `plugins.json`, and prints what's new since your old version (from [CHANGELOG.md](CHANGELOG.md)). Use `--yes` to accept plugins from unofficial sources. |
-| `haren plugin`  | Manage plugins: `add <name\|source>`, `remove <name>`, `list`, `doctor`, `run <hook>`. See [PLUGINS.md](PLUGINS.md).                                                                                                                                                                                                           |
-| `haren migrate` | Migration mode only: `inventory [--module m]`, `extract <unit>`, `gate <unit> [--approve]`. It runs the adapter commands. See [Migration mode](#migration-mode).                                                                                                                                                               |
-| `haren agent`   | Manage the local agent bridge _(experimental — for the in-progress Haren Portal)_.                                                                                                                                                                                                                                             |
+| Command              | What it does                                                                                                                                                                                                                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `haren init`         | Set up haren in the current directory: scaffold a new haren folder, or set up a cloned one. Interactive, or pass flags (below).                                                                                                                                                                                                |
+| `haren upgrade`      | Update framework files in an existing haren folder to the installed version, and migrate old `manifest.yaml` / `progress.json`. It also restores missing plugins from `plugins.json`, and prints what's new since your old version (from [CHANGELOG.md](CHANGELOG.md)). Use `--yes` to accept plugins from unofficial sources. |
+| `haren plugin`       | Manage plugins: `add <name\|source>`, `remove <name>`, `list`, `doctor`, `run <hook>`. See [PLUGINS.md](PLUGINS.md).                                                                                                                                                                                                           |
+| `haren migrate`      | Migration mode only: `inventory [--module m]`, `extract <unit>`, `gate <unit> [--approve]`. It runs the adapter commands. See [Migration mode](#migration-mode).                                                                                                                                                               |
+| `haren experimental` | Turn experimental features on or off: `enable <name>`, `disable <name>`, `list`. Known: `multi-host`, `multi-model`. See [More coding agents](#more-coding-agents-experimental).                                                                                                                                               |
+| `haren exec`         | _(experimental, `multi-model`)_ Run one task with the executor model in its own git worktree: `--module <m> --task <n> [--retry --feedback <file>] [--clean]`. See [Multi-model](#multi-model-experimental).                                                                                                                   |
+| `haren agent`        | Manage the local agent bridge _(experimental — for the in-progress Haren Portal)_.                                                                                                                                                                                                                                             |
 
 `haren agent` works in both layouts. It uses the git remote of the haren repo as
 the Portal project key.
@@ -597,13 +599,13 @@ another coding agent writes the code. Add an executor to `manifest.yaml`:
 experimental: [multi-host, multi-model]
 models:
   executor:
-    runner: codex              # any host with a non-interactive mode
-    model: gpt-5.4             # optional
-    env:                       # optional, passed only to the executor
+    runner: codex # any host with a non-interactive mode
+    model: gpt-5.4 # optional
+    env: # optional, passed only to the executor
       ANTHROPIC_BASE_URL: https://api.example.com/anthropic
       ANTHROPIC_AUTH_TOKEN: ${EXECUTOR_API_KEY}
-    maxRetries: 2              # default 2
-    timeoutMinutes: 30         # default 30
+    maxRetries: 2 # default 2
+    timeoutMinutes: 30 # default 30
 ```
 
 Secrets never go in `manifest.yaml`. An `env` key with `KEY`, `TOKEN` or
@@ -646,6 +648,8 @@ also migrates an older project:
 - `progress.json` moves to version 2: `lastCommit` becomes one commit per repo.
 - The root files (`CLAUDE.md`, `.claude/`, `.cursor/`, and so on) are
   regenerated.
+- From 1.8.0, `manifest.yaml` gets a `hosts:` list (the coding agents haren is
+  installed for). Experimental features stay off until you turn them on.
 
 Run `haren upgrade --dry-run` to see every step without writing anything. The
 upgrade needs Bun ≥ 1.2.21.

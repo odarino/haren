@@ -58,3 +58,4 @@ Master registry of all artifacts in this Haren workspace.
 | TEST-REPORT-007 | test-report | multi-model | draft | artifacts/06-evaluation/multi-model/task-7-haren-exec-command-and-run-flow-test-report.md |
 | TEST-REPORT-008 | test-report | multi-model | draft | artifacts/06-evaluation/multi-model/task-8-implement-and-plan-skills-test-report.md |
 | TEST-REPORT-009 | test-report | multi-model | draft | artifacts/06-evaluation/multi-model/task-9-docs-and-manual-verification-test-report.md |
+| RELEASE-PLAN-001 | release-plan | - | approved | artifacts/03-modules/release-plan.md |
