@@ -1,0 +1,329 @@
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { LauncherId } from "./config";
+import type { SpawnResult } from "./spawn";
+
+export type ShResult = { code: number; stdout: string; stderr: string };
+/** Runs one command of a launcher tool. Injected so tests can check the commands. */
+export type Sh = (argv: string[]) => Promise<ShResult>;
+
+export interface StartSpec {
+  name: string;
+  /** Worktree: the session's working directory. */
+  cwd: string;
+  /** Git repo that owns the worktree (orca registers it). */
+  repo: string;
+  /** Absolute path of run-<n>.sh. */
+  script: string;
+}
+
+export interface LauncherDriver {
+  id: Exclude<LauncherId, "none">;
+  binary: string;
+  installHint: string;
+  /** Starts the session; returns a handle when the tool needs one to address it later. */
+  start(s: StartSpec): Promise<string | undefined>;
+  /** Stops the program in the session (timeout). */
+  stop(name: string, handle?: string): Promise<void>;
+  /** Removes the session. No error when it is gone. */
+  remove(name: string, handle?: string): Promise<void>;
+}
+
+/** Plain child process, no shell. */
+export const realSh: Sh = (argv) =>
+  new Promise((resolve) => {
+    const [cmd, ...args] = argv;
+    const child = spawn(cmd!, args, { stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    child.on("error", (e) => resolve({ code: 127, stdout, stderr: stderr + e.message }));
+    child.on("close", (code) => resolve({ code: code ?? 1, stdout, stderr }));
+  });
+
+/** POSIX single-quote quoting. */
+export function shQuote(s: string): string {
+  return `'${s.replace(/'/g, `'\\''`)}'`;
+}
+
+/** `haren-<module>-<task>`, limited to [a-z0-9_-] and 32 characters (herdr's limit). */
+export function sessionName(module: string, task: number): string {
+  const base = `haren-${module}`.toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+  const suffix = `-${task}`;
+  return base.slice(0, 32 - suffix.length) + suffix;
+}
+
+async function must(sh: Sh, argv: string[]): Promise<ShResult> {
+  const r = await sh(argv);
+  if (r.code !== 0) {
+    const detail = (r.stderr || r.stdout).trim().split("\n").slice(-3).join(" ");
+    throw new Error(`${argv.slice(0, 3).join(" ")} failed (exit ${r.code}): ${detail}`);
+  }
+  return r;
+}
+
+export function tmuxDriver(sh: Sh = realSh): LauncherDriver {
+  return {
+    id: "tmux",
+    binary: "tmux",
+    installHint: "install tmux (brew install tmux, apt install tmux)",
+    async start(s) {
+      // remain-on-exit is set before the script starts, so a fast exit keeps the pane.
+      await must(sh, [
+        "tmux",
+        "new-session",
+        "-d",
+        "-s",
+        s.name,
+        "-c",
+        s.cwd,
+        ";",
+        "set-option",
+        "-t",
+        `=${s.name}:`,
+        "remain-on-exit",
+        "on",
+        ";",
+        "respawn-pane",
+        "-k",
+        "-t",
+        `=${s.name}:`,
+        `sh ${shQuote(s.script)}`,
+      ]);
+      return undefined;
+    },
+    async stop(name) {
+      await sh([
+        "tmux",
+        "respawn-pane",
+        "-k",
+        "-t",
+        name,
+        "echo 'haren: timed out, program stopped'",
+      ]);
+    },
+    async remove(name) {
+      await sh(["tmux", "kill-session", "-t", `=${name}`]);
+    },
+  };
+}
+
+export function herdrDriver(sh: Sh = realSh): LauncherDriver {
+  return {
+    id: "herdr",
+    binary: "hc",
+    installHint: "install herdr-core: curl -fsSL https://releases.herdr.dev/core/install.sh | sh",
+    async start(s) {
+      await must(sh, [
+        "hc",
+        "run",
+        "--bg",
+        "--no-parent",
+        "--name",
+        s.name,
+        "--cwd",
+        s.cwd,
+        "sh",
+        s.script,
+      ]);
+      return undefined;
+    },
+    async stop(name) {
+      await sh(["hc", "kill", name]);
+    },
+    async remove(name) {
+      await sh(["hc", "kill", name]);
+      await sh(["hc", "rm", name]);
+    },
+  };
+}
+
+export function orcaDriver(sh: Sh = realSh): LauncherDriver {
+  return {
+    id: "orca",
+    binary: "orca",
+    installHint:
+      "install Orca (brew install --cask stablyai/orca/orca, or https://orca.dev/download)",
+    async start(s) {
+      const status = await sh(["orca", "status", "--json"]);
+      if (!/"running"\s*:\s*true/.test(status.stdout)) await must(sh, ["orca", "open", "--json"]);
+      // A repo that is already added gives an error here; the next call checks it is known.
+      await sh(["orca", "repo", "add", "--path", s.repo, "--json"]);
+      await must(sh, [
+        "orca",
+        "repo",
+        "set",
+        "--repo",
+        `path:${s.repo}`,
+        "--external-worktree-visibility",
+        "show",
+        "--json",
+      ]);
+      const r = await must(sh, [
+        "orca",
+        "terminal",
+        "create",
+        "--worktree",
+        `path:${s.cwd}`,
+        "--title",
+        s.name,
+        "--command",
+        `sh ${shQuote(s.script)}`,
+        "--json",
+      ]);
+      const handle = (JSON.parse(r.stdout) as { result?: { terminal?: { handle?: string } } })
+        .result?.terminal?.handle;
+      if (!handle) throw new Error("orca terminal create returned no terminal handle");
+      return handle;
+    },
+    async stop(_name, handle) {
+      // Orca has no "stop the program" call: close the terminal, which ends its shell and the
+      // runner with it (not confirmed by Orca). The log file keeps the output.
+      if (handle) await sh(["orca", "terminal", "close", "--terminal", handle, "--json"]);
+    },
+    async remove(_name, handle) {
+      if (handle) await sh(["orca", "terminal", "close", "--terminal", handle, "--json"]);
+    },
+  };
+}
+
+export function getDriver(id: LauncherId, sh: Sh = realSh): LauncherDriver | undefined {
+  if (id === "tmux") return tmuxDriver(sh);
+  if (id === "herdr") return herdrDriver(sh);
+  if (id === "orca") return orcaDriver(sh);
+  return undefined;
+}
+
+export interface RunScriptInput {
+  cwd: string;
+  argv: string[];
+  /** File fed to the runner's stdin, or none. */
+  stdinFile?: string;
+  envFile?: string;
+  logPath: string;
+  exitPath: string;
+}
+
+/** The script every launcher starts. It holds paths and argv only, never env values. */
+export function runScript(i: RunScriptInput): string {
+  const cmd = i.argv.map(shQuote).join(" ") + (i.stdinFile ? ` < ${shQuote(i.stdinFile)}` : "");
+  const lines = ["#!/bin/sh", `cd ${shQuote(i.cwd)} || exit 1`];
+  if (i.envFile) {
+    const f = shQuote(i.envFile);
+    lines.push(`if [ -f ${f} ]; then set -a; . ${f}; set +a; rm -f ${f}; fi`);
+  }
+  const tmp = shQuote(`${i.exitPath}.tmp`);
+  lines.push(
+    `{ ${cmd}; echo $? > ${tmp}; } 2>&1 | tee -a ${shQuote(i.logPath)}`,
+    `mv ${tmp} ${shQuote(i.exitPath)}`,
+    "",
+  );
+  return lines.join("\n");
+}
+
+/** Writes env to a 0600 file in the OS temp folder. Returns its path, or undefined for no env. */
+export async function writeEnvFile(env: Record<string, string>): Promise<string | undefined> {
+  const entries = Object.entries(env);
+  if (entries.length === 0) return undefined;
+  for (const [k] of entries) {
+    // The key goes into shell code: allow variable names only.
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k))
+      throw new Error(`env key ${JSON.stringify(k)} is not a valid variable name`);
+  }
+  const dir = await mkdtemp(join(tmpdir(), "haren-env-"));
+  await chmod(dir, 0o700);
+  const path = join(dir, "env");
+  const body = entries.map(([k, v]) => `export ${k}=${shQuote(v)}`).join("\n") + "\n";
+  await writeFile(path, body, { mode: 0o600 });
+  return path;
+}
+
+export interface LauncherState {
+  launcher: string;
+  name: string;
+  handle?: string;
+}
+
+export async function readLauncherState(path: string): Promise<LauncherState | undefined> {
+  if (!existsSync(path)) return undefined;
+  try {
+    return JSON.parse(await readFile(path, "utf-8")) as LauncherState;
+  } catch {
+    return undefined;
+  }
+}
+
+export interface RunInLauncherOptions {
+  driver: LauncherDriver;
+  name: string;
+  cwd: string;
+  repo: string;
+  argv: string[];
+  stdinFile?: string;
+  env?: Record<string, string>;
+  /** Folder of the task's run files. */
+  dir: string;
+  run: number;
+  logPath: string;
+  timeoutMs: number;
+  pollMs?: number;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Runs the runner in a launcher session and waits for its exit file.
+ * Same result shape as runWithTimeout. The session stays after the run.
+ */
+export async function runInLauncher(o: RunInLauncherOptions): Promise<SpawnResult> {
+  const script = join(o.dir, `run-${o.run}.sh`);
+  const exitPath = join(o.dir, `run-${o.run}.exit`);
+  const statePath = join(o.dir, "launcher.json");
+  let envFile: string | undefined;
+  const cleanupEnv = async () => {
+    if (envFile) await rm(join(envFile, ".."), { recursive: true, force: true });
+  };
+  try {
+    // The session gets the launcher server's env, which can be older than haren's: pass PATH too.
+    const path: Record<string, string> = process.env.PATH ? { PATH: process.env.PATH } : {};
+    envFile = await writeEnvFile({ ...path, ...o.env });
+    await writeFile(
+      script,
+      runScript({
+        cwd: o.cwd,
+        argv: o.argv,
+        stdinFile: o.stdinFile,
+        envFile,
+        logPath: o.logPath,
+        exitPath,
+      }),
+      { mode: 0o700 },
+    );
+    const old = await readLauncherState(statePath);
+    await o.driver.remove(o.name, old?.name === o.name ? old.handle : undefined);
+    const handle = await o.driver.start({ name: o.name, cwd: o.cwd, repo: o.repo, script });
+    const state: LauncherState = { launcher: o.driver.id, name: o.name };
+    if (handle) state.handle = handle;
+    await writeFile(statePath, JSON.stringify(state, null, 2) + "\n");
+
+    const deadline = Date.now() + o.timeoutMs;
+    while (Date.now() < deadline) {
+      if (existsSync(exitPath)) {
+        const code = Number.parseInt((await readFile(exitPath, "utf-8")).trim(), 10);
+        return { exitCode: Number.isNaN(code) ? null : code, timedOut: false };
+      }
+      await sleep(o.pollMs ?? 500);
+    }
+    await o.driver.stop(o.name, handle);
+    return { exitCode: null, timedOut: true };
+  } catch (e) {
+    return { exitCode: null, timedOut: false, error: (e as Error).message };
+  } finally {
+    // The script deletes the env file when it starts; this covers a session that never started.
+    await cleanupEnv();
+  }
+}

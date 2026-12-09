@@ -3,6 +3,9 @@ import type { HostAdapter } from "../hosts/types";
 import { isExperimental } from "../workspace/experimental";
 import type { Manifest } from "../workspace/manifest";
 
+export const LAUNCHERS = ["none", "tmux", "herdr", "orca"] as const;
+export type LauncherId = (typeof LAUNCHERS)[number];
+
 /** The `models.executor` block. env values stay raw (`${VAR}` unresolved). */
 export interface ExecutorConfig {
   runner: string;
@@ -10,6 +13,8 @@ export interface ExecutorConfig {
   env: Record<string, string>;
   maxRetries: number;
   timeoutMinutes: number;
+  /** Where the executor runs: `none` is a hidden child process. */
+  launcher: LauncherId;
 }
 
 const SECRET_KEY = /KEY|TOKEN|SECRET/i;
@@ -71,12 +76,18 @@ export function readExecutorConfig(
     }
   }
 
+  const launcher = e.launcher ?? "none";
+  if (typeof launcher !== "string" || !(LAUNCHERS as readonly string[]).includes(launcher)) {
+    throw new Error(`manifest models.executor.launcher must be one of: ${LAUNCHERS.join(", ")}`);
+  }
+
   return {
     runner: host.id,
     model: typeof e.model === "string" && e.model ? e.model : undefined,
     env,
     maxRetries: intInRange(e.maxRetries, 2, 0, 5, "maxRetries"),
     timeoutMinutes: intInRange(e.timeoutMinutes, 30, 1, 240, "timeoutMinutes"),
+    launcher: launcher as LauncherId,
   };
 }
 

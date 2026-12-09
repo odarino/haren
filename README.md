@@ -607,6 +607,7 @@ models:
       ANTHROPIC_AUTH_TOKEN: ${EXECUTOR_API_KEY}
     maxRetries: 2 # default 2
     timeoutMinutes: 30 # default 30
+    launcher: tmux # optional: none (default) | tmux | herdr | orca
 ```
 
 To run Gemini on your Google AI Pro / Ultra quota, use `runner: antigravity`
@@ -618,6 +619,18 @@ command without a prompt: `claude --permission-mode acceptEdits --allowedTools B
 `agy --mode accept-edits` with a `command(*)` allow rule. Deny rules and admin policies still apply.
 `claude-code`, `codex` and `antigravity` read the brief from stdin, so it does
 not show in `ps` and does not hit the Windows command-line limit.
+
+With `launcher: tmux`, `herdr` or `orca`, the executor runs in a session you
+can open and watch, named `haren-<module>-<task>` (an Orca terminal with that
+title). The session stays after the run so you can read the output;
+`haren exec --clean` removes it. haren writes `run-<n>.sh` next to the log and
+waits for `run-<n>.exit`. The executor env goes to a temporary 0600 file that
+the script deletes before the runner starts, so secrets never land in the haren
+folder or in argv. The launcher needs its CLI on PATH (`tmux`, `hc` from
+herdr-core, or `orca`) and a POSIX shell; Orca must be installed and is opened
+when it is not running. The session starts with the launcher server's
+environment plus `PATH` and the executor env. On timeout, tmux and herdr stop
+the program; Orca has no such call, so haren closes the terminal.
 
 Secrets never go in `manifest.yaml`. An `env` key with `KEY`, `TOKEN` or
 `SECRET` in its name must have a `${VAR}` value. The CLI reads the variable

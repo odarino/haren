@@ -19,6 +19,15 @@ function err(fn: () => unknown): string {
 }
 
 describe("readExecutorConfig", () => {
+  it("reads launcher", () => {
+    for (const l of ["tmux", "herdr", "orca"] as const) {
+      expect(readExecutorConfig(m({ runner: "claude-code", launcher: l })).launcher).toBe(l);
+    }
+    expect(err(() => readExecutorConfig(m({ runner: "claude-code", launcher: "screen" })))).toBe(
+      "manifest models.executor.launcher must be one of: none, tmux, herdr, orca",
+    );
+  });
+
   it("applies defaults", () => {
     expect(readExecutorConfig(m({ runner: "claude-code" }))).toEqual({
       runner: "claude-code",
@@ -26,6 +35,7 @@ describe("readExecutorConfig", () => {
       env: {},
       maxRetries: 2,
       timeoutMinutes: 30,
+      launcher: "none",
     });
   });
 
