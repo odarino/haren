@@ -23,7 +23,10 @@ export const qwenCode: HostAdapter = {
   gateNote:
     "Qwen Code loads project hooks only in a trusted folder. Set security.folderTrust.enabled in ~/.qwen/settings.json and trust this folder, or run qwen here once and approve the hook. Until then the gate works only through the instructions.",
   detect: (ws) => existsSync(join(ws, ".qwen")),
-  /** cwd is set by the caller when it spawns the process. */
+  /**
+   * cwd is set by the caller when it spawns the process. Headless auto-edit drops the shell
+   * tool, so allow it explicitly: the executor must run the test command.
+   */
   exec: ({ prompt, model }) => [
     "qwen",
     "-p",
@@ -31,5 +34,7 @@ export const qwenCode: HostAdapter = {
     ...(model ? ["-m", model] : []),
     "--approval-mode",
     "auto-edit",
+    "--allowed-tools",
+    "run_shell_command",
   ],
 };

@@ -66,26 +66,14 @@ describe("codex host", () => {
   it("exec argv matches the design table", () => {
     const h = getHost("codex")!;
     expect(h.level).toBe(3);
-    expect(h.exec!({ prompt: "do it", cwd: "/w" })).toEqual([
-      "codex",
-      "exec",
-      "-C",
-      "/w",
-      "-s",
-      "workspace-write",
-      "do it",
-    ]);
-    expect(h.exec!({ prompt: "p", cwd: "/w", model: "o3" })).toEqual([
-      "codex",
-      "exec",
-      "-m",
-      "o3",
-      "-C",
-      "/w",
-      "-s",
-      "workspace-write",
-      "p",
-    ]);
+    expect(h.exec!({ prompt: "do it", cwd: "/w" })).toEqual({
+      argv: ["codex", "exec", "-C", "/w", "-s", "workspace-write", "-"],
+      stdin: "do it",
+    });
+    expect(h.exec!({ prompt: "p", cwd: "/w", model: "o3" })).toEqual({
+      argv: ["codex", "exec", "-m", "o3", "-C", "/w", "-s", "workspace-write", "-"],
+      stdin: "p",
+    });
   });
 });
 

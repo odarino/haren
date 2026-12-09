@@ -64,6 +64,8 @@ describe("qwen-code host", () => {
       "p",
       "--approval-mode",
       "auto-edit",
+      "--allowed-tools",
+      "run_shell_command",
     ]);
     expect(h.exec!({ prompt: "p", cwd: "/w", model: "qwen3" })).toEqual([
       "qwen",
@@ -73,6 +75,8 @@ describe("qwen-code host", () => {
       "qwen3",
       "--approval-mode",
       "auto-edit",
+      "--allowed-tools",
+      "run_shell_command",
     ]);
   });
 

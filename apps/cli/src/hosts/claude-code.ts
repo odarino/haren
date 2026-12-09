@@ -20,7 +20,22 @@ export const claudeCode: HostAdapter = {
     ];
   },
   /** `env` (for example ANTHROPIC_BASE_URL) is passed by the caller to the process. */
-  exec: ({ prompt, model }) => ["claude", "-p", prompt, ...(model ? ["--model", model] : [])],
+  /**
+   * Headless mode refuses edits and shell without a permission mode. The brief goes on stdin:
+   * argv is visible to `ps` and hits the Windows command-line limit.
+   */
+  exec: ({ prompt, model }) => ({
+    argv: [
+      "claude",
+      "-p",
+      "--permission-mode",
+      "acceptEdits",
+      "--allowedTools",
+      "Bash",
+      ...(model ? ["--model", model] : []),
+    ],
+    stdin: prompt,
+  }),
   detect: (ws) =>
     existsSync(join(ws, "CLAUDE.md")) || existsSync(join(ws, ".claude", "settings.json")),
 };

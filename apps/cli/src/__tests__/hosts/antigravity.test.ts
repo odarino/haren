@@ -1,0 +1,45 @@
+import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import { rm } from "fs/promises";
+import { getHost } from "../../hosts/registry";
+import { fixtureWorkspace } from "./fixture";
+
+describe("antigravity host", () => {
+  let ws: string;
+  let run: Awaited<ReturnType<typeof fixtureWorkspace>>["run"];
+  beforeEach(async () => {
+    ({ ws, run } = await fixtureWorkspace());
+  });
+  afterEach(async () => {
+    await rm(ws, { recursive: true, force: true });
+  });
+
+  it("writes AGENTS.md, .agents/skills and .agents/agents", async () => {
+    const files = await run(["antigravity"]);
+    expect(files.map((f) => f.path)).toEqual([
+      "AGENTS.md",
+      ".agents/skills/haren-plan/SKILL.md",
+      ".agents/agents/haren-developer.md",
+    ]);
+  });
+
+  it("shares AGENTS.md and .agents with kimi-code", async () => {
+    const files = await run(["kimi-code", "antigravity"]);
+    expect(files.filter((f) => f.path === "AGENTS.md")).toHaveLength(1);
+  });
+
+  it("is level 2 and sends the brief on stdin, with no -p", () => {
+    const h = getHost("antigravity")!;
+    expect(h.level).toBe(2);
+    expect(h.gateNote).toBeDefined();
+    expect(h.exec!({ prompt: "p", cwd: "/w" })).toEqual({
+      argv: [
+        "agy",
+        "--mode",
+        "accept-edits",
+        "--settings",
+        '{"permissions":{"allow":["command(*)"]}}',
+      ],
+      stdin: "p",
+    });
+  });
+});

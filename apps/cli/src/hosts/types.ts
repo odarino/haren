@@ -22,6 +22,17 @@ export interface ExecInput {
   env?: Record<string, string>;
 }
 
+/** argv plus an optional stdin payload. Hosts that read the prompt from stdin keep it out of argv. */
+export interface ExecSpec {
+  argv: string[];
+  stdin?: string;
+}
+
+/** Normalize an exec() result: a bare argv has no stdin. */
+export function toExecSpec(spec: string[] | ExecSpec): ExecSpec {
+  return Array.isArray(spec) ? { argv: spec } : spec;
+}
+
 export interface HostAdapter {
   id: string;
   label: string;
@@ -32,7 +43,7 @@ export interface HostAdapter {
   files(ctx: InstallContext): FileSpec[];
   /** Only used for legacy workspaces with no `hosts:` list. */
   detect(workspaceDir: string): boolean;
-  exec?(input: ExecInput): string[];
+  exec?(input: ExecInput): string[] | ExecSpec;
   /** Printed by init when level < 3. */
   gateNote?: string;
 }

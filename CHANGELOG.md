@@ -2,6 +2,17 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## Unreleased
+
+### New
+
+- **Antigravity runner (experimental, `multi-host`)**: host `antigravity` (binary `agy`) installs `AGENTS.md`, `.agents/skills/` and `.agents/agents/`, and can be `models.executor.runner`. With it, the executor runs Gemini on the Google AI Pro / Ultra quota.
+
+### Fixed
+
+- `haren exec` runners can now edit files and run the test command in headless mode. Before, `claude -p` with default settings refused both, and the run ended with no change. New flags: `claude-code` gets `--permission-mode acceptEdits --allowedTools Bash`, `cursor` gets `--force`, `qwen-code` gets `--allowed-tools run_shell_command`, `antigravity` runs with `--mode accept-edits` and a `command(*)` allow rule.
+- `claude-code` and `codex` runners read the brief from stdin, not from argv. A long brief no longer hits the Windows command-line limit, and other users cannot read it with `ps`.
+
 ## 1.8.0
 
 Both new features are experimental and off by default. With the flags off, haren behaves as in 1.7.0.

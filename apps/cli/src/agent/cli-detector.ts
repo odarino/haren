@@ -1,4 +1,5 @@
 import { cliName, listHosts } from "../hosts/registry";
+import { toExecSpec } from "../hosts/types";
 
 /** CLIs without a host adapter that the portal still runs. */
 const EXTRA_CLIS = ["github-copilot-cli"] as const;
@@ -11,7 +12,9 @@ export async function checkCLI(command: string): Promise<boolean> {
 /** Portal CLI name and the binary to look for, for every host with `exec` plus the extras. */
 export function knownCLIs(): { name: string; binary: string }[] {
   const hosts = listHosts().flatMap((h) =>
-    h.exec ? [{ name: cliName(h), binary: h.exec({ prompt: "", cwd: "." })[0]! }] : [],
+    h.exec
+      ? [{ name: cliName(h), binary: toExecSpec(h.exec({ prompt: "", cwd: "." })).argv[0]! }]
+      : [],
   );
   return [...hosts, ...EXTRA_CLIS.map((c) => ({ name: c, binary: c }))];
 }

@@ -17,6 +17,8 @@ export interface RunWithTimeoutOptions {
   killGraceMs?: number;
   /** Names removed from the inherited env (for example the executor secrets). */
   unsetEnv?: string[];
+  /** Written to the child's stdin, then stdin is closed. Without it, stdin is ignored. */
+  stdin?: string;
 }
 
 /**
@@ -74,7 +76,7 @@ export function runWithTimeout(argv: string[], opts: RunWithTimeoutOptions): Pro
     child = spawn(cmd, args, {
       cwd: opts.cwd,
       env,
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: [opts.stdin === undefined ? "ignore" : "pipe", "pipe", "pipe"],
       detached: true,
     });
 
@@ -89,6 +91,12 @@ export function runWithTimeout(argv: string[], opts: RunWithTimeoutOptions): Pro
     });
 
     child.on("close", (code) => finish(code));
+
+    if (opts.stdin !== undefined && child.stdin) {
+      // A child that exits before it reads stdin gives EPIPE: log it, do not crash the run.
+      child.stdin.on("error", (err) => log.write(`[stdin error] ${err.message}\n`));
+      child.stdin.end(opts.stdin);
+    }
 
     termTimer = setTimeout(() => {
       const pid = child.pid;

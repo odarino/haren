@@ -31,21 +31,24 @@ describe("cli lists from the host registry", () => {
       { name: "qwen-code", binary: "qwen" },
       { name: "opencode", binary: "opencode" },
       { name: "kimi-code", binary: "kimi" },
+      { name: "antigravity", binary: "agy" },
       { name: "github-copilot-cli", binary: "github-copilot-cli" },
     ]);
   });
   test("buildCLIArgs uses the host exec", () => {
-    expect(buildCLIArgs("claude", "hi")).toEqual(["claude", "-p", "hi"]);
-    expect(buildCLIArgs("cursor", "hi")).toEqual(["agent", "--print", "--trust", "hi"]);
-    expect(buildCLIArgs("codex", "hi")).toEqual([
-      "codex",
-      "exec",
-      "-C",
-      process.cwd(),
-      "-s",
-      "workspace-write",
-      "hi",
-    ]);
-    expect(buildCLIArgs("github-copilot-cli", "hi")).toEqual(["github-copilot-cli", "hi"]);
+    expect(buildCLIArgs("claude", "hi")).toEqual({
+      argv: ["claude", "-p", "--permission-mode", "acceptEdits", "--allowedTools", "Bash"],
+      stdin: "hi",
+    });
+    expect(buildCLIArgs("cursor", "hi")).toEqual({
+      argv: ["agent", "--print", "--trust", "--force", "hi"],
+    });
+    expect(buildCLIArgs("codex", "hi")).toEqual({
+      argv: ["codex", "exec", "-C", process.cwd(), "-s", "workspace-write", "-"],
+      stdin: "hi",
+    });
+    expect(buildCLIArgs("github-copilot-cli", "hi")).toEqual({
+      argv: ["github-copilot-cli", "hi"],
+    });
   });
 });
