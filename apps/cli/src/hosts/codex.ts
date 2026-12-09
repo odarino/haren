@@ -19,14 +19,18 @@ export const codex: HostAdapter = {
   gateNote:
     "Codex runs a new project hook only after you review it. Run codex here once, open /hooks and trust the haren gate. Until then the gate works only through the instructions.",
   detect: (ws) => existsSync(join(ws, ".codex")),
-  exec: ({ prompt, cwd, model }) => [
-    "codex",
-    "exec",
-    ...(model ? ["-m", model] : []),
-    "-C",
-    cwd,
-    "-s",
-    "workspace-write",
-    prompt,
-  ],
+  /** PROMPT `-` makes codex read the brief from stdin, so it stays out of argv. */
+  exec: ({ prompt, cwd, model }) => ({
+    argv: [
+      "codex",
+      "exec",
+      ...(model ? ["-m", model] : []),
+      "-C",
+      cwd,
+      "-s",
+      "workspace-write",
+      "-",
+    ],
+    stdin: prompt,
+  }),
 };

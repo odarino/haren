@@ -1,4 +1,5 @@
 import { agentsMd } from "./agents-md";
+import { antigravity } from "./antigravity";
 import { claudeCode } from "./claude-code";
 import { codex } from "./codex";
 import { cursor } from "./cursor";
@@ -16,6 +17,7 @@ export const HOSTS: readonly HostAdapter[] = [
   qwenCode,
   opencode,
   kimiCode,
+  antigravity,
 ];
 
 export function getHost(id: string): HostAdapter | undefined {

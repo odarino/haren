@@ -110,6 +110,7 @@ export function fakeHost(mode: () => string, harenRel = "haren"): HostAdapter {
     roots: [],
     files: () => [],
     detect: () => false,
-    exec: ({ prompt }) => ["sh", FAKE_RUNNER, mode(), prompt, harenRel],
+    // The brief goes on stdin, like the claude-code and codex runners.
+    exec: ({ prompt }) => ({ argv: ["sh", FAKE_RUNNER, mode(), "-", harenRel], stdin: prompt }),
   };
 }

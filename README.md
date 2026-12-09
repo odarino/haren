@@ -586,6 +586,7 @@ haren init --hosts claude-code,codex,opencode
 | `qwen-code`   | `AGENTS.md`, `.agents/skills/`, `.qwen/agents/`, `.qwen/settings.json`      | yes                     |
 | `opencode`    | `AGENTS.md`, `.agents/skills/`, `.opencode/agents/`                         | no (init prints a note) |
 | `kimi-code`   | `AGENTS.md`, `.agents/skills/`, `.agents/agents/`                           | no (init prints a note) |
+| `antigravity` | `AGENTS.md`, `.agents/skills/`, `.agents/agents/`                           | no (init prints a note) |
 
 Several hosts share one haren block in `AGENTS.md` and one copy of the skills
 in `.agents/skills/`. `haren experimental list` shows the features.
@@ -607,6 +608,16 @@ models:
     maxRetries: 2 # default 2
     timeoutMinutes: 30 # default 30
 ```
+
+To run Gemini on your Google AI Pro / Ultra quota, use `runner: antigravity`
+(binary `agy`, model names from `agy models`).
+
+Each runner gets the permissions it needs to edit files and run the test
+command without a prompt: `claude --permission-mode acceptEdits --allowedTools Bash`,
+`agent --force`, `qwen --allowed-tools run_shell_command`,
+`agy --dangerously-skip-permissions`. Deny rules and admin policies still apply.
+`claude-code`, `codex` and `antigravity` read the brief from stdin, so it does
+not show in `ps` and does not hit the Windows command-line limit.
 
 Secrets never go in `manifest.yaml`. An `env` key with `KEY`, `TOKEN` or
 `SECRET` in its name must have a `${VAR}` value. The CLI reads the variable

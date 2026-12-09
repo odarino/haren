@@ -33,6 +33,29 @@ describe("runWithTimeout", () => {
     expect(r).toEqual({ exitCode: 3, timedOut: false });
   });
 
+  test("writes the stdin payload to the child", async () => {
+    const logPath = join(dir, "stdin.log");
+    const big = "x".repeat(200_000);
+    const r = await runWithTimeout(["sh", "-c", "wc -c"], {
+      cwd: dir,
+      timeoutMs: 5000,
+      logPath,
+      stdin: big,
+    });
+    expect(r.exitCode).toBe(0);
+    expect(readFileSync(logPath, "utf8").trim()).toBe("200000");
+  });
+
+  test("a child that exits without reading stdin does not crash the run", async () => {
+    const r = await runWithTimeout(["sh", "-c", "exit 0"], {
+      cwd: dir,
+      timeoutMs: 5000,
+      logPath: join(dir, "epipe.log"),
+      stdin: "y".repeat(1_000_000),
+    });
+    expect(r.exitCode).toBe(0);
+  });
+
   test("writes stdout and stderr to log", async () => {
     const logPath = join(dir, "nested", "b.log");
     const r = await runWithTimeout(["sh", "-c", "echo out-line; echo err-line >&2"], {

@@ -23,11 +23,16 @@ export const cursor: HostAdapter = {
       ...frameworkCopies(".cursor", ctx),
     ];
   },
-  /** Cursor CLI print mode (cursor.com/docs/cli/headless): binary `agent`; cwd is set by the caller. */
+  /**
+   * Cursor CLI print mode (cursor.com/docs/cli/headless): binary `agent`; cwd is set by the caller.
+   * Without --force, print mode rejects actions that need approval, such as the test command.
+   * permissions.deny still applies.
+   */
   exec: ({ prompt, model }) => [
     "agent",
     "--print",
     "--trust",
+    "--force",
     ...(model ? ["--model", model] : []),
     prompt,
   ],

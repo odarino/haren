@@ -2,7 +2,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { getHost } from "../hosts/registry";
-import type { HostAdapter } from "../hosts/types";
+import { type HostAdapter, toExecSpec } from "../hosts/types";
 import { resolveContentDir } from "../lib/content-dir";
 import { appendEvent } from "../workspace/events";
 import { runGit } from "../workspace/git";
@@ -236,14 +236,15 @@ export async function runExec(
 
   const { base, dir, run, wt } = await prepareRun(opts, ctx, config);
   const brief = await writeBrief(opts, ctx, dir, run);
-  const argv = host.exec({ prompt: brief, cwd: wt.path, model: config.model, env });
+  const spec = host.exec({ prompt: brief, cwd: wt.path, model: config.model, env });
+  const { argv, stdin } = toExecSpec(spec);
   await emit(opts, "exec.started", { run, runner: config.runner, model: config.model ?? null });
 
   const logPath = join(dir, `run-${run}.log`);
   const timeoutMs = opts.timeoutMs ?? config.timeoutMinutes * 60_000;
   const spawnOpts = { cwd: wt.path, env, timeoutMs, logPath, killGraceMs: opts.killGraceMs };
   const before = await harenSnapshot(opts.harenDir);
-  const exec = await runWithTimeout(argv, spawnOpts);
+  const exec = await runWithTimeout(argv, { ...spawnOpts, stdin });
   const harenChanged = diffSnapshot(before, await harenSnapshot(opts.harenDir));
   const commit = await commitAll(wt.path, `exec(${opts.module}): task ${opts.task} run ${run}`);
   const test = ctx.task.test ?? "";

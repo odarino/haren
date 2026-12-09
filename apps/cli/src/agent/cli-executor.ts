@@ -1,4 +1,5 @@
 import { hostForCli } from "../hosts/registry";
+import { type ExecSpec, toExecSpec } from "../hosts/types";
 
 type OutputCallback = (chunk: string, done: boolean) => void;
 
@@ -7,10 +8,11 @@ export async function executeCLI(
   prompt: string,
   onOutput: OutputCallback,
 ): Promise<void> {
-  const args = buildCLIArgs(cli, prompt);
+  const { argv, stdin } = buildCLIArgs(cli, prompt);
 
   try {
-    const proc = Bun.spawn(args, {
+    const proc = Bun.spawn(argv, {
+      stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin),
       stdout: "pipe",
       stderr: "pipe",
       cwd: process.cwd(),
@@ -42,13 +44,13 @@ export async function executeCLI(
   }
 }
 
-export function buildCLIArgs(cli: string, prompt: string): string[] {
+export function buildCLIArgs(cli: string, prompt: string): ExecSpec {
   const host = hostForCli(cli);
-  if (host?.exec) return host.exec({ prompt, cwd: process.cwd() });
+  if (host?.exec) return toExecSpec(host.exec({ prompt, cwd: process.cwd() }));
   switch (cli) {
     case "github-copilot-cli":
-      return ["github-copilot-cli", prompt];
+      return { argv: ["github-copilot-cli", prompt] };
     default:
-      return [cli, prompt];
+      return { argv: [cli, prompt] };
   }
 }
