@@ -52,11 +52,26 @@
       "repos": [
         "default"
       ]
+    },
+    "exec-launcher": {
+      "status": "planned",
+      "currentPhase": "plan",
+      "features": {},
+      "lastCommit": {},
+      "repos": [
+        "default"
+      ],
+      "lastUpdated": "2026-12-09T16:23:56.095Z",
+      "units": {},
+      "branch": "feat/exec-launcher"
     }
   },
   "dependencies": {
     "multi-model": [
       "multi-host"
+    ],
+    "exec-launcher": [
+      "multi-model"
     ]
   }
 }

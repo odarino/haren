@@ -59,3 +59,8 @@ Master registry of all artifacts in this Haren workspace.
 | TEST-REPORT-008 | test-report | multi-model | draft | artifacts/06-evaluation/multi-model/task-8-implement-and-plan-skills-test-report.md |
 | TEST-REPORT-009 | test-report | multi-model | draft | artifacts/06-evaluation/multi-model/task-9-docs-and-manual-verification-test-report.md |
 | RELEASE-PLAN-001 | release-plan | - | approved | artifacts/03-modules/release-plan.md |
+| MODULE-003 | module | exec-launcher | draft | artifacts/03-modules/exec-launcher/module.md |
+| SPEC-003 | spec | exec-launcher | approved | artifacts/03-modules/exec-launcher/spec.md |
+| DESIGN-005 | design | exec-launcher | draft | artifacts/04-plans/exec-launcher/design.md |
+| TASKS-005 | tasks | exec-launcher | draft | artifacts/04-plans/exec-launcher/tasks.md |
+| CHECKLIST-003 | checklist | exec-launcher | draft | artifacts/04-plans/exec-launcher/checklist.md |
