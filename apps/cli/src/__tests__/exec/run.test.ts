@@ -183,3 +183,49 @@ describe("runExec", () => {
     });
   });
 });
+
+describe("runExec with a launcher", () => {
+  const withLauncher = (launcher: string) => `models:
+  executor:
+    runner: fake
+    launcher: ${launcher}
+    env:
+      FAKE_API_KEY: \${FAKE_SECRET}
+`;
+
+  test("a missing launcher binary fails before the worktree exists", async () => {
+    await rm(ws.repo, { recursive: true, force: true });
+    ws = await makeWorkspace({ executor: withLauncher("herdr") });
+    await expect(runExec(opts({ which: () => null }))).rejects.toThrow(
+      "launcher herdr needs `hc` on PATH",
+    );
+    expect(existsSync(worktreePath(ws.repo, "m", 1))).toBe(false);
+  });
+
+  test.skipIf(!Bun.which("tmux"))(
+    "tmux: same result as a plain run, session kept, --clean removes it",
+    async () => {
+      await rm(ws.repo, { recursive: true, force: true });
+      ws = await makeWorkspace({ executor: withLauncher("tmux") });
+      const tmuxHas = async (name: string) =>
+        (await Bun.spawn(["tmux", "has-session", "-t", `=${name}`]).exited) === 0;
+      try {
+        const { result } = await runExec(opts());
+        expect(result).toMatchObject({ pass: true, exitCode: 0, timedOut: false });
+        const dir = execDir(ws.harenDir, "m", 1);
+        expect(await readFile(join(dir, "run-1.log"), "utf8")).toContain(
+          "brief-first-line: # Task 1: Write done file",
+        );
+        for (const f of ["run-1.sh", "launcher.json", "run-1.log"]) {
+          expect(await readFile(join(dir, f), "utf8")).not.toContain(SECRET);
+        }
+        expect(await tmuxHas("haren-m-1")).toBe(true);
+        await cleanExec(opts());
+        expect(await tmuxHas("haren-m-1")).toBe(false);
+        expect(existsSync(join(dir, "launcher.json"))).toBe(false);
+      } finally {
+        await Bun.spawn(["tmux", "kill-session", "-t", "=haren-m-1"]).exited;
+      }
+    },
+  );
+});

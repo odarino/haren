@@ -8,6 +8,8 @@ Each section lists what changed in one release. `haren upgrade` prints the secti
 
 - **Antigravity runner (experimental, `multi-host`)**: host `antigravity` (binary `agy`) installs `AGENTS.md`, `.agents/skills/` and `.agents/agents/`, and can be `models.executor.runner`. With it, the executor runs Gemini on the Google AI Pro / Ultra quota.
 
+- **Executor launchers (experimental, `multi-model`)**: `models.executor.launcher: tmux | herdr | orca` runs `haren exec` in a session you can watch, named `haren-<module>-<task>`. The session stays after the run, and `haren exec --clean` removes it. Default `none` keeps the hidden child process.
+
 ### Fixed
 
 - `haren exec` runners can now edit files and run the test command in headless mode. Before, `claude -p` with default settings refused both, and the run ended with no change. New flags: `claude-code` gets `--permission-mode acceptEdits --allowedTools Bash`, `cursor` gets `--force`, `qwen-code` gets `--allowed-tools run_shell_command`, `antigravity` runs with `--mode accept-edits` and a `command(*)` allow rule.

@@ -16,6 +16,14 @@ import {
   requireMultiModel,
   resolveEnv,
 } from "./config";
+import {
+  getDriver,
+  type LauncherDriver,
+  readLauncherState,
+  runInLauncher,
+  type Sh,
+  sessionName,
+} from "./launcher";
 import { type ExecResult, checkRunAllowed, isPass, nextRun, writeResult } from "./runs";
 import { runWithTimeout } from "./spawn";
 import { type PlanTask, findTask, resolveTaskRepo } from "./task";
@@ -37,6 +45,10 @@ export interface ExecTarget {
   module: string;
   task: number;
   resolveHost?: HostLookup;
+  /** Test override: runs the launcher tool commands. */
+  launcherSh?: Sh;
+  /** Test override: finds a binary on PATH. */
+  which?: (bin: string) => string | null;
 }
 
 export interface RunExecOptions extends ExecTarget {
@@ -224,6 +236,22 @@ async function prepareRun(opts: RunExecOptions, ctx: TaskContext, config: Execut
   return { base, dir, run, wt };
 }
 
+/** The launcher driver, or undefined for `none`. Fails when the tool is not on PATH. */
+function launcherFor(config: ExecutorConfig, t: ExecTarget): LauncherDriver | undefined {
+  const driver = getDriver(config.launcher, t.launcherSh);
+  if (!driver) return undefined;
+  if (process.platform === "win32") {
+    throw new Error("models.executor.launcher needs a POSIX shell; use launcher: none on Windows");
+  }
+  const which = t.which ?? ((b: string) => Bun.which(b));
+  if (!which(driver.binary)) {
+    throw new Error(
+      `launcher ${driver.id} needs \`${driver.binary}\` on PATH: ${driver.installHint}`,
+    );
+  }
+  return driver;
+}
+
 export async function runExec(
   opts: RunExecOptions,
 ): Promise<{ result: ExecResult; resultPath: string }> {
@@ -233,6 +261,7 @@ export async function runExec(
   checkModuleStatus(progress, opts.module);
   const ctx = { manifest, ...(await loadTask(opts, manifest, progress)) };
   const env = resolveEnv(config.env, opts.processEnv ?? process.env);
+  const driver = launcherFor(config, opts);
 
   const { base, dir, run, wt } = await prepareRun(opts, ctx, config);
   const brief = await writeBrief(opts, ctx, dir, run);
@@ -244,7 +273,22 @@ export async function runExec(
   const timeoutMs = opts.timeoutMs ?? config.timeoutMinutes * 60_000;
   const spawnOpts = { cwd: wt.path, env, timeoutMs, logPath, killGraceMs: opts.killGraceMs };
   const before = await harenSnapshot(opts.harenDir);
-  const exec = await runWithTimeout(argv, { ...spawnOpts, stdin });
+  const exec = driver
+    ? await runInLauncher({
+        driver,
+        name: sessionName(opts.module, opts.task),
+        cwd: wt.path,
+        repo: ctx.repo,
+        argv,
+        // The brief file holds the same text as stdin.
+        stdinFile: stdin === undefined ? undefined : join(dir, `brief-${run}.md`),
+        env,
+        dir,
+        run,
+        logPath,
+        timeoutMs,
+      })
+    : await runWithTimeout(argv, { ...spawnOpts, stdin });
   const harenChanged = diffSnapshot(before, await harenSnapshot(opts.harenDir));
   const commit = await commitAll(wt.path, `exec(${opts.module}): task ${opts.task} run ${run}`);
   const test = ctx.task.test ?? "";
@@ -292,8 +336,16 @@ export async function cleanExec(opts: ExecTarget & { now?: () => Date }): Promis
   const { repo } = await loadContext(opts);
   await removeWorktree(repo, opts.module, opts.task);
   const dir = execDir(opts.harenDir, opts.module, opts.task);
+  // The session of a launcher run stays for the user to read; --clean removes it.
+  const state = await readLauncherState(join(dir, "launcher.json"));
+  const driver = state
+    ? getDriver(state.launcher as ExecutorConfig["launcher"], opts.launcherSh)
+    : undefined;
+  if (state && driver) await driver.remove(state.name, state.handle);
   const runFiles = existsSync(dir)
-    ? (await readdir(dir)).filter((n) => /^(?:result|brief|run|feedback)-\d+\./.test(n))
+    ? (await readdir(dir)).filter(
+        (n) => /^(?:result|brief|run|feedback)-\d+\./.test(n) || n === "launcher.json",
+      )
     : [];
   if (runFiles.length === 0) return;
   const stamp = (opts.now ?? (() => new Date()))().toISOString().replace(/[:.]/g, "-");
