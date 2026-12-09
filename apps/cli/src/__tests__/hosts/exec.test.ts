@@ -58,7 +58,15 @@ describe("exec argv", () => {
     ]);
     expect(getHost("kimi-code")!.exec!(input)).toEqual(["kimi", "-p", "do it", "-m", "m1"]);
     expect(getHost("antigravity")!.exec!(input)).toEqual({
-      argv: ["agy", "--dangerously-skip-permissions", "--model", "m1"],
+      argv: [
+        "agy",
+        "--mode",
+        "accept-edits",
+        "--settings",
+        '{"permissions":{"allow":["command(*)"]}}',
+        "--model",
+        "m1",
+      ],
       stdin: "do it",
     });
   });

@@ -32,7 +32,13 @@ describe("antigravity host", () => {
     expect(h.level).toBe(2);
     expect(h.gateNote).toBeDefined();
     expect(h.exec!({ prompt: "p", cwd: "/w" })).toEqual({
-      argv: ["agy", "--dangerously-skip-permissions"],
+      argv: [
+        "agy",
+        "--mode",
+        "accept-edits",
+        "--settings",
+        '{"permissions":{"allow":["command(*)"]}}',
+      ],
       stdin: "p",
     });
   });

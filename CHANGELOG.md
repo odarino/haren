@@ -10,7 +10,7 @@ Each section lists what changed in one release. `haren upgrade` prints the secti
 
 ### Fixed
 
-- `haren exec` runners can now edit files and run the test command in headless mode. Before, `claude -p` with default settings refused both, and the run ended with no change. New flags: `claude-code` gets `--permission-mode acceptEdits --allowedTools Bash`, `cursor` gets `--force`, `qwen-code` gets `--allowed-tools run_shell_command`.
+- `haren exec` runners can now edit files and run the test command in headless mode. Before, `claude -p` with default settings refused both, and the run ended with no change. New flags: `claude-code` gets `--permission-mode acceptEdits --allowedTools Bash`, `cursor` gets `--force`, `qwen-code` gets `--allowed-tools run_shell_command`, `antigravity` runs with `--mode accept-edits` and a `command(*)` allow rule.
 - `claude-code` and `codex` runners read the brief from stdin, not from argv. A long brief no longer hits the Windows command-line limit, and other users cannot read it with `ps`.
 
 ## 1.8.0
