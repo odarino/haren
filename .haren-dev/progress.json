@@ -54,16 +54,16 @@
       ]
     },
     "exec-launcher": {
-      "status": "evaluating",
+      "status": "completed",
       "currentPhase": "evaluate",
       "features": {},
       "lastCommit": {
-        "default": "3d6dbbd"
+        "default": "9bb095a"
       },
       "repos": [
         "default"
       ],
-      "lastUpdated": "2026-12-09T16:28:28.679Z",
+      "lastUpdated": "2026-12-09T16:34:16.570Z",
       "units": {},
       "branch": "feat/exec-launcher"
     }
