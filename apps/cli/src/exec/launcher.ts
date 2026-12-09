@@ -84,14 +84,14 @@ export function tmuxDriver(sh: Sh = realSh): LauncherDriver {
         ";",
         "set-option",
         "-t",
-        s.name,
+        `=${s.name}:`,
         "remain-on-exit",
         "on",
         ";",
         "respawn-pane",
         "-k",
         "-t",
-        s.name,
+        `=${s.name}:`,
         `sh ${shQuote(s.script)}`,
       ]);
       return undefined;
@@ -181,7 +181,8 @@ export function orcaDriver(sh: Sh = realSh): LauncherDriver {
       return handle;
     },
     async stop(_name, handle) {
-      // Orca has no "stop the program" call: close the terminal. The log file keeps the output.
+      // Orca has no "stop the program" call: close the terminal, which ends its shell and the
+      // runner with it (not confirmed by Orca). The log file keeps the output.
       if (handle) await sh(["orca", "terminal", "close", "--terminal", handle, "--json"]);
     },
     async remove(_name, handle) {
@@ -228,6 +229,11 @@ export function runScript(i: RunScriptInput): string {
 export async function writeEnvFile(env: Record<string, string>): Promise<string | undefined> {
   const entries = Object.entries(env);
   if (entries.length === 0) return undefined;
+  for (const [k] of entries) {
+    // The key goes into shell code: allow variable names only.
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k))
+      throw new Error(`env key ${JSON.stringify(k)} is not a valid variable name`);
+  }
   const dir = await mkdtemp(join(tmpdir(), "haren-env-"));
   await chmod(dir, 0o700);
   const path = join(dir, "env");
@@ -277,11 +283,14 @@ export async function runInLauncher(o: RunInLauncherOptions): Promise<SpawnResul
   const script = join(o.dir, `run-${o.run}.sh`);
   const exitPath = join(o.dir, `run-${o.run}.exit`);
   const statePath = join(o.dir, "launcher.json");
-  const envFile = await writeEnvFile(o.env ?? {});
+  let envFile: string | undefined;
   const cleanupEnv = async () => {
     if (envFile) await rm(join(envFile, ".."), { recursive: true, force: true });
   };
   try {
+    // The session gets the launcher server's env, which can be older than haren's: pass PATH too.
+    const path: Record<string, string> = process.env.PATH ? { PATH: process.env.PATH } : {};
+    envFile = await writeEnvFile({ ...path, ...o.env });
     await writeFile(
       script,
       runScript({

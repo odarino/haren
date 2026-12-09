@@ -95,6 +95,10 @@ describe("runScript", () => {
 });
 
 describe("writeEnvFile", () => {
+  test("rejects a key that is not a variable name", async () => {
+    await expect(writeEnvFile({ "A;rm -rf ~": "x" })).rejects.toThrow("not a valid variable name");
+  });
+
   test("writes a 0600 file in the OS temp folder; none for empty env", async () => {
     expect(await writeEnvFile({})).toBeUndefined();
     const path = (await writeEnvFile({ API_KEY: "s'ecret" }))!;
@@ -126,14 +130,14 @@ describe("drivers", () => {
       ";",
       "set-option",
       "-t",
-      "haren-m-1",
+      "=haren-m-1:",
       "remain-on-exit",
       "on",
       ";",
       "respawn-pane",
       "-k",
       "-t",
-      "haren-m-1",
+      "=haren-m-1:",
       "sh '/d/run-1.sh'",
     ]);
     await d.remove("haren-m-1");

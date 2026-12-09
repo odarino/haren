@@ -628,7 +628,9 @@ waits for `run-<n>.exit`. The executor env goes to a temporary 0600 file that
 the script deletes before the runner starts, so secrets never land in the haren
 folder or in argv. The launcher needs its CLI on PATH (`tmux`, `hc` from
 herdr-core, or `orca`) and a POSIX shell; Orca must be installed and is opened
-when it is not running.
+when it is not running. The session starts with the launcher server's
+environment plus `PATH` and the executor env. On timeout, tmux and herdr stop
+the program; Orca has no such call, so haren closes the terminal.
 
 Secrets never go in `manifest.yaml`. An `env` key with `KEY`, `TOKEN` or
 `SECRET` in its name must have a `${VAR}` value. The CLI reads the variable
