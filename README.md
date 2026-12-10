@@ -674,6 +674,8 @@ also migrates an older project:
   regenerated.
 - From 1.8.0, `manifest.yaml` gets a `hosts:` list (the coding agents haren is
   installed for). Experimental features stay off until you turn them on.
+- 1.9.0 changes no workspace files. The new `antigravity` host and
+  `models.executor.launcher` are opt-in.
 
 Run `haren upgrade --dry-run` to see every step without writing anything. The
 upgrade needs Bun ≥ 1.2.21.

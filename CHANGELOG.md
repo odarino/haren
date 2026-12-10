@@ -2,7 +2,9 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
-## Unreleased
+## 1.9.0
+
+Both new features are experimental and off by default. The runner fixes apply to every `haren exec` run.
 
 ### New
 
