@@ -16,6 +16,8 @@ export interface ExecResult {
   commit: string | null;
   log: string;
   retriesLeft: number;
+  /** A log line that shows the runner did no work although it exited 0. */
+  runnerError?: string;
   pass: boolean;
 }
 
@@ -24,7 +26,13 @@ const RESULT_RE = /^result-(\d+)\.json$/;
 const RUN_FILE_RE = /^(?:result|brief|run)-(\d+)\.(?:json|md|log)$/;
 
 export function isPass(r: Omit<ExecResult, "pass"> | ExecResult): boolean {
-  return r.exitCode === 0 && !r.timedOut && r.tests.exitCode === 0 && r.violations.length === 0;
+  return (
+    r.exitCode === 0 &&
+    !r.runnerError &&
+    !r.timedOut &&
+    r.tests.exitCode === 0 &&
+    r.violations.length === 0
+  );
 }
 
 async function resultRuns(dir: string): Promise<number[]> {
