@@ -35,7 +35,7 @@ Run this command before you stop. It must pass:
 
 - Do not write to the haren folder (`{{harenDir}}`). Read it only.
 - Do not commit. Do not create, switch or change branches.
-- Do not write files outside this repo.
+- Do not write files outside this repo. Work only in your current directory (a git worktree), never in the main checkout of the same repo.
 - Change only what the task needs.
 - Do not leave background tasks running when you stop. Wait for every build, test or server you start to finish, or stop it.
 {{feedback}}

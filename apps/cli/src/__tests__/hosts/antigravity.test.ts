@@ -53,6 +53,7 @@ describe("antigravity host", () => {
     expect(spec.stdin).toBeUndefined();
     expect(spec.argv.at(-2)).toBe("-i");
     expect(spec.argv.at(-1)).toContain("/x/brief-1.md");
+    expect(spec.argv.at(-1)).toContain("Your working directory is /w");
     expect(spec.argv.at(-1)).toContain('echo done > "C:/x/run-1.done"');
   });
 

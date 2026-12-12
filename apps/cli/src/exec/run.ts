@@ -32,6 +32,7 @@ import { findViolations } from "./violations";
 import {
   assertClean,
   baseBranch,
+  baseStatus,
   commitAll,
   diffInfo,
   ensureWorktree,
@@ -307,6 +308,9 @@ export async function runExec(
   const timeoutMs = opts.timeoutMs ?? config.timeoutMinutes * 60_000;
   const spawnOpts = { cwd: wt.path, env, timeoutMs, logPath, killGraceMs: opts.killGraceMs };
   const before = await harenSnapshot(opts.harenDir);
+  const harenRel = harenDirInRepo(ctx.repo, opts.harenDir);
+  // A runner can pick the main checkout as its workspace: watch it too.
+  const baseBefore = await baseStatus(ctx.repo, harenRel);
   const exec = driver
     ? await runInLauncher({
         driver,
@@ -327,6 +331,8 @@ export async function runExec(
     : await runWithTimeout(argv, { ...spawnOpts, stdin });
   const runnerError = await findRunnerError(host, logPath);
   const harenChanged = diffSnapshot(before, await harenSnapshot(opts.harenDir));
+  const baseAfter = await baseStatus(ctx.repo, harenRel);
+  const baseChanged = [...baseAfter].filter((l) => !baseBefore.has(l)).map((l) => l.slice(3));
   const commit = await commitAll(wt.path, `exec(${opts.module}): task ${opts.task} run ${run}`);
   const test = ctx.task.test ?? "";
   // The test command gets no executor env and not the variables it reads, so tests never see the secrets.
@@ -337,6 +343,11 @@ export async function runExec(
   const violations = [
     ...findViolations(diff.paths, { harenDirRel: harenDirInRepo(ctx.repo, opts.harenDir) }),
     ...harenChanged.map((path) => ({ path, reason: "haren folder changed during the run" })),
+    ...baseChanged.map((path) => ({
+      path,
+      reason:
+        "base checkout changed during the run (the runner edited the main repo, not the worktree)",
+    })),
   ];
   const partial: Omit<ExecResult, "pass"> = {
     run,
@@ -395,7 +406,8 @@ export async function cleanExec(opts: ExecTarget & { now?: () => Date }): Promis
 /** Files of the haren folder with size and mtime, except the files exec itself writes. */
 async function harenSnapshot(harenDir: string): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  const skip = [join("artifacts", "05-exec"), "events"];
+  // .git: git writes objects there on its own (gc, a commit just before the run).
+  const skip = [join("artifacts", "05-exec"), "events", ".git"];
   const walk = async (rel: string): Promise<void> => {
     if (skip.includes(rel)) return;
     let names: string[];

@@ -34,7 +34,7 @@ export const antigravity: HostAdapter = {
    * auto-deny what needs approval: accept-edits allows workspace edits, and the allow
    * rule lets the executor run the test command. Edits outside the workspace stay denied.
    */
-  exec: ({ prompt, model, effort, interactive }) => {
+  exec: ({ prompt, cwd, model, effort, interactive }) => {
     const argv = [
       "agy",
       ...AGY_FLAGS,
@@ -44,7 +44,10 @@ export const antigravity: HostAdapter = {
     if (!interactive) return { argv, stdin: prompt };
     // In a launcher session: the TUI shows the work live. It does not exit after the turn,
     // so the last step writes the done file (`echo >` works in sh, cmd and PowerShell) that ends the run for haren.
+    // The TUI can take the main checkout as its workspace (seen on Windows): name the worktree.
     const start =
+      `Your working directory is ${cwd} (a git worktree). Create and edit files only under it, ` +
+      `never in the main checkout of the same repo. ` +
       `Read the task brief at ${interactive.briefPath} and do the task it describes. ` +
       `When everything is finished and no background task is left, run this shell command as your last step: ` +
       `echo done > "${interactive.doneFile.replace(/\\/g, "/")}"`;
