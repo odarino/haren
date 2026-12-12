@@ -42,4 +42,16 @@ describe("antigravity host", () => {
       stdin: "p",
     });
   });
+
+  it("passes model and effort, never --print", () => {
+    const spec = getHost("antigravity")!.exec!({
+      prompt: "p",
+      cwd: "/w",
+      model: "gemini-4-neon-medium",
+      effort: "high",
+    }) as { argv: string[] };
+    expect(spec.argv.slice(-4)).toEqual(["--model", "gemini-4-neon-medium", "--effort", "high"]);
+    expect(spec.argv).not.toContain("--print");
+    expect(spec.argv).not.toContain("-p");
+  });
 });

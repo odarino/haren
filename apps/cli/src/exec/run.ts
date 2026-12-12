@@ -25,6 +25,7 @@ import {
   sessionName,
 } from "./launcher";
 import { type ExecResult, checkRunAllowed, isPass, nextRun, writeResult } from "./runs";
+import { resolvePosixShell } from "./shell";
 import { runWithTimeout } from "./spawn";
 import { type PlanTask, findTask, resolveTaskRepo } from "./task";
 import { findViolations } from "./violations";
@@ -49,6 +50,8 @@ export interface ExecTarget {
   launcherSh?: Sh;
   /** Test override: finds a binary on PATH. */
   which?: (bin: string) => string | null;
+  /** Test override: the POSIX shell (default: resolvePosixShell()). */
+  shell?: string;
 }
 
 export interface RunExecOptions extends ExecTarget {
@@ -240,9 +243,6 @@ async function prepareRun(opts: RunExecOptions, ctx: TaskContext, config: Execut
 function launcherFor(config: ExecutorConfig, t: ExecTarget): LauncherDriver | undefined {
   const driver = getDriver(config.launcher, t.launcherSh);
   if (!driver) return undefined;
-  if (process.platform === "win32") {
-    throw new Error("models.executor.launcher needs a POSIX shell; use launcher: none on Windows");
-  }
   const which = t.which ?? ((b: string) => Bun.which(b));
   if (!which(driver.binary)) {
     throw new Error(
@@ -250,6 +250,16 @@ function launcherFor(config: ExecutorConfig, t: ExecTarget): LauncherDriver | un
     );
   }
   return driver;
+}
+
+/** Fails before any worktree is made when the runner's binary is not on PATH. */
+function checkRunnerOnPath(host: HostAdapter, config: ExecutorConfig, t: ExecTarget): void {
+  const bin = toExecSpec(host.exec!({ prompt: "", cwd: "", model: config.model })).argv[0];
+  const which = t.which ?? ((b: string) => Bun.which(b));
+  if (bin && !which(bin)) {
+    const hint = host.execInstallHint ? `: ${host.execInstallHint}` : "";
+    throw new Error(`runner ${host.id} needs \`${bin}\` on PATH${hint}`);
+  }
 }
 
 export async function runExec(
@@ -262,10 +272,18 @@ export async function runExec(
   const ctx = { manifest, ...(await loadTask(opts, manifest, progress)) };
   const env = resolveEnv(config.env, opts.processEnv ?? process.env);
   const driver = launcherFor(config, opts);
+  const shell = opts.shell ?? resolvePosixShell();
+  checkRunnerOnPath(host, config, opts);
 
   const { base, dir, run, wt } = await prepareRun(opts, ctx, config);
   const brief = await writeBrief(opts, ctx, dir, run);
-  const spec = host.exec({ prompt: brief, cwd: wt.path, model: config.model, env });
+  const spec = host.exec({
+    prompt: brief,
+    cwd: wt.path,
+    model: config.model,
+    effort: config.effort,
+    env,
+  });
   const { argv, stdin } = toExecSpec(spec);
   await emit(opts, "exec.started", { run, runner: config.runner, model: config.model ?? null });
 
@@ -287,6 +305,7 @@ export async function runExec(
         run,
         logPath,
         timeoutMs,
+        shell,
       })
     : await runWithTimeout(argv, { ...spawnOpts, stdin });
   const harenChanged = diffSnapshot(before, await harenSnapshot(opts.harenDir));
@@ -294,7 +313,7 @@ export async function runExec(
   const test = ctx.task.test ?? "";
   // The test command gets no executor env and not the variables it reads, so tests never see the secrets.
   const unsetEnv = referencedVars(config.env);
-  const tests = await runWithTimeout(["sh", "-c", test], { ...spawnOpts, env: {}, unsetEnv });
+  const tests = await runWithTimeout([shell, "-c", test], { ...spawnOpts, env: {}, unsetEnv });
 
   const diff = await diffInfo(ctx.repo, base, wt.branch);
   const violations = [

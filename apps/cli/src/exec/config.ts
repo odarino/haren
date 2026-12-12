@@ -10,12 +10,16 @@ export type LauncherId = (typeof LAUNCHERS)[number];
 export interface ExecutorConfig {
   runner: string;
   model?: string;
+  /** Passed to runners that have an effort flag (antigravity). */
+  effort?: string;
   env: Record<string, string>;
   maxRetries: number;
   timeoutMinutes: number;
   /** Where the executor runs: `none` is a hidden child process. */
   launcher: LauncherId;
 }
+
+export const EFFORTS = ["none", "low", "medium", "high", "xhigh", "max"] as const;
 
 const SECRET_KEY = /KEY|TOKEN|SECRET/i;
 const VAR_REF = /^\$\{[A-Za-z_][A-Za-z0-9_]*\}$/;
@@ -58,6 +62,14 @@ export function readExecutorConfig(
     throw new Error("manifest models.executor.model must be a string");
   }
 
+  if (
+    e.effort !== undefined &&
+    e.effort !== null &&
+    !(EFFORTS as readonly unknown[]).includes(e.effort)
+  ) {
+    throw new Error(`manifest models.executor.effort must be one of: ${EFFORTS.join(", ")}`);
+  }
+
   const env: Record<string, string> = {};
   if (e.env !== undefined && e.env !== null) {
     if (typeof e.env !== "object" || Array.isArray(e.env)) {
@@ -84,6 +96,7 @@ export function readExecutorConfig(
   return {
     runner: host.id,
     model: typeof e.model === "string" && e.model ? e.model : undefined,
+    effort: typeof e.effort === "string" ? e.effort : undefined,
     env,
     maxRetries: intInRange(e.maxRetries, 2, 0, 5, "maxRetries"),
     timeoutMinutes: intInRange(e.timeoutMinutes, 30, 1, 240, "timeoutMinutes"),

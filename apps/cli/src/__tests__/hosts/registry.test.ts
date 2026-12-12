@@ -18,7 +18,7 @@ describe("host registry", () => {
     expect(listHosts().map((h) => h.id)).toContain("cursor");
   });
 
-  it("keeps the old gate command for claude-code and cursor", async () => {
+  it("uses $CLAUDE_PROJECT_DIR for claude-code and keeps the old command for cursor", async () => {
     ws = await mkdtemp(join(tmpdir(), "haren-reg-"));
     const files = await computeRootFiles({
       workspaceDir: ws,
@@ -26,11 +26,13 @@ describe("host registry", () => {
       hosts: ["claude-code", "cursor"],
       contentDir: join(ws, "none"),
     });
-    for (const p of [".claude/settings.json", ".cursor/hooks.json"]) {
-      const text = files.find((f) => f.path === p)!.content;
-      expect(text).toContain('"bun haren/hooks/brainstorm-gate.ts"');
-      expect(text).not.toContain("--host");
-    }
+    const claude = files.find((f) => f.path === ".claude/settings.json")!.content;
+    expect(JSON.parse(claude).hooks.PreToolUse[0].hooks[0].command).toBe(
+      'bun "$CLAUDE_PROJECT_DIR/haren/hooks/brainstorm-gate.ts"',
+    );
+    const cursor = files.find((f) => f.path === ".cursor/hooks.json")!.content;
+    expect(cursor).toContain('"bun haren/hooks/brainstorm-gate.ts"');
+    expect(cursor).not.toContain("--host");
   });
 
   it("merges specs with the same path: first one wins, one entry", async () => {

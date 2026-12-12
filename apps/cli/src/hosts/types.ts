@@ -19,6 +19,8 @@ export interface ExecInput {
   prompt: string;
   cwd: string;
   model?: string;
+  /** Reasoning effort (models.executor.effort); hosts with no effort flag ignore it. */
+  effort?: string;
   env?: Record<string, string>;
 }
 
@@ -44,6 +46,8 @@ export interface HostAdapter {
   /** Only used for legacy workspaces with no `hosts:` list. */
   detect(workspaceDir: string): boolean;
   exec?(input: ExecInput): string[] | ExecSpec;
+  /** Shown when the exec binary is not on PATH. */
+  execInstallHint?: string;
   /** Printed by init when level < 3. */
   gateNote?: string;
 }

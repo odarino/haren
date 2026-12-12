@@ -28,6 +28,13 @@ describe("readExecutorConfig", () => {
     );
   });
 
+  it("reads effort and rejects unknown values", () => {
+    expect(readExecutorConfig(m({ runner: "antigravity", effort: "high" })).effort).toBe("high");
+    expect(err(() => readExecutorConfig(m({ runner: "antigravity", effort: "huge" })))).toBe(
+      "manifest models.executor.effort must be one of: none, low, medium, high, xhigh, max",
+    );
+  });
+
   it("applies defaults", () => {
     expect(readExecutorConfig(m({ runner: "claude-code" }))).toEqual({
       runner: "claude-code",
