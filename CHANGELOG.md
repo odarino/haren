@@ -8,6 +8,9 @@ Each section lists what changed in one release. `haren upgrade` prints the secti
 
 - **herdr launcher session shows in the herdr app**: `hc run --no-parent` made a detached terminal with no tab, reachable only by `hc attach`. When haren runs inside a herdr terminal, the session now gets that terminal's `herdr.space` label and opens as a new tab in the same space. Outside herdr it stays detached.
 
+- **Antigravity runs live in launcher sessions**: with `launcher` set, the `antigravity` runner starts the agy TUI (`agy -i`) on a short prompt that points at the brief file, so you see the work in the session. agy does not exit after its turn: it writes `run-<n>.done` as its last step, haren then records exit 0 and goes on; the TUI stays open to read. The log holds only haren's markers in this mode. agy can ask to trust a new worktree folder: confirm it in the session, or add the repo to `trustedWorkspaces` in agy's settings.
+- **Background tasks**: the task brief tells the executor to wait for or stop every background task before it stops. When agy's log ends with "waiting for N background task(s)", the result gets that line as `runnerError` and `pass: false`, so the reviewer can tell it from a test failure.
+
 ## 1.9.2
 
 ### Fixed

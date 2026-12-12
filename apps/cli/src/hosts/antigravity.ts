@@ -34,16 +34,24 @@ export const antigravity: HostAdapter = {
    * auto-deny what needs approval: accept-edits allows workspace edits, and the allow
    * rule lets the executor run the test command. Edits outside the workspace stay denied.
    */
-  exec: ({ prompt, model, effort }) => ({
-    argv: [
+  exec: ({ prompt, model, effort, interactive }) => {
+    const argv = [
       "agy",
       ...AGY_FLAGS,
       ...(model ? ["--model", model] : []),
       ...(effort ? ["--effort", effort] : []),
-    ],
-    stdin: prompt,
-  }),
-  execFailure: /^.*no output produced.*$/m,
+    ];
+    if (!interactive) return { argv, stdin: prompt };
+    // In a launcher session: the TUI shows the work live. It does not exit after the turn,
+    // so the last step writes the done file (`echo >` works in sh, cmd and PowerShell) that ends the run for haren.
+    const start =
+      `Read the task brief at ${interactive.briefPath} and do the task it describes. ` +
+      `When everything is finished and no background task is left, run this shell command as your last step: ` +
+      `echo done > "${interactive.doneFile.replace(/\\/g, "/")}"`;
+    return { argv: [...argv, "-i", start], tty: true };
+  },
+  execFailure: [/^.*no output produced.*$/m, /^.*waiting for \d+ background task.*$/m],
+  interactive: true,
   execInstallHint:
     "install the Antigravity CLI; on Windows run `agy install` or add %LOCALAPPDATA%\\agy\\bin to PATH",
   gateNote: GATE_NOTE_NO_HOOK,

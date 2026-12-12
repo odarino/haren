@@ -626,7 +626,9 @@ not show in `ps` and does not hit the Windows command-line limit.
 With `launcher: tmux`, `herdr` or `orca`, the executor runs in a session you
 can open and watch, named `haren-<module>-<task>` (an Orca terminal with that
 title). With herdr, run haren from a herdr terminal: the session opens as a new
-tab in the same space (outside herdr it is detached; use `hc attach`). The session stays after the run so you can read the output;
+tab in the same space (outside herdr it is detached; use `hc attach`). The `antigravity` runner
+runs its TUI in the session (`agy -i`) and writes `run-<n>.done` when it is done; the
+TUI stays open. agy can ask to trust a new worktree: confirm it in the session. The session stays after the run so you can read the output;
 `haren exec --clean` removes it. haren writes `run-<n>.sh` next to the log and
 waits for `run-<n>.exit`. The executor env goes to a temporary 0600 file that
 the script deletes before the runner starts, so secrets never land in the haren

@@ -58,3 +58,55 @@ describe("Windows paths", () => {
     expect(s).not.toContain("\\");
   });
 });
+
+describe("runScript TUI mode", () => {
+  const { mkdtemp, readFile, writeFile } =
+    require("node:fs/promises") as typeof import("node:fs/promises");
+  const { existsSync } = require("node:fs") as typeof import("node:fs");
+  const { tmpdir } = require("node:os") as typeof import("node:os");
+  const { join } = require("node:path") as typeof import("node:path");
+
+  async function start(cmd: string) {
+    const dir = await mkdtemp(join(tmpdir(), "haren-tui-"));
+    const i = {
+      cwd: dir,
+      argv: ["sh", "-c", cmd.replaceAll("DONE", join(dir, "run.done"))],
+      logPath: join(dir, "run.log"),
+      exitPath: join(dir, "run.exit"),
+      doneFile: join(dir, "run.done"),
+    };
+    await writeFile(join(dir, "run.sh"), runScript(i));
+    const p = Bun.spawn(["sh", join(dir, "run.sh")], { stdio: ["ignore", "ignore", "ignore"] });
+    const waitExit = async () => {
+      for (let n = 0; n < 50 && !existsSync(i.exitPath); n++) await Bun.sleep(200);
+      return (await readFile(i.exitPath, "utf8")).trim();
+    };
+    return { p, dir, i, waitExit };
+  }
+
+  it("writes exit 0 when the runner writes the done file, while it keeps running", async () => {
+    const { p, i, waitExit } = await start("echo done > DONE; sleep 20");
+    expect(await waitExit()).toBe("0");
+    expect(p.exitCode).toBeNull();
+    expect(await readFile(i.logPath, "utf8")).toContain("haren: done file written");
+    p.kill();
+  });
+
+  it("writes the runner's code when it exits before the done file", async () => {
+    const { p, waitExit } = await start("exit 3");
+    expect(await waitExit()).toBe("3");
+    await p.exited;
+  });
+
+  it("has no pipe and no stdin redirect", () => {
+    const s = runScript({
+      cwd: "/w",
+      argv: ["agy", "-i", "x"],
+      logPath: "/l",
+      exitPath: "/e",
+      doneFile: "/d",
+    });
+    expect(s).toContain("\n'agy' '-i' 'x'\n");
+    expect(s).not.toContain("tee");
+  });
+});

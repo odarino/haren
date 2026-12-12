@@ -43,6 +43,19 @@ describe("antigravity host", () => {
     });
   });
 
+  it("starts the TUI on a short prompt in a launcher session", () => {
+    const spec = getHost("antigravity")!.exec!({
+      prompt: "long brief",
+      cwd: "/w",
+      interactive: { briefPath: "/x/brief-1.md", doneFile: "C:\\x\\run-1.done" },
+    }) as { argv: string[]; stdin?: string; tty?: boolean };
+    expect(spec.tty).toBe(true);
+    expect(spec.stdin).toBeUndefined();
+    expect(spec.argv.at(-2)).toBe("-i");
+    expect(spec.argv.at(-1)).toContain("/x/brief-1.md");
+    expect(spec.argv.at(-1)).toContain('echo done > "C:/x/run-1.done"');
+  });
+
   it("passes model and effort, never --print", () => {
     const spec = getHost("antigravity")!.exec!({
       prompt: "p",

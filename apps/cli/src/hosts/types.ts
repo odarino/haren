@@ -22,12 +22,20 @@ export interface ExecInput {
   /** Reasoning effort (models.executor.effort); hosts with no effort flag ignore it. */
   effort?: string;
   env?: Record<string, string>;
+  /**
+   * Set when the run is in a launcher session and the host supports `interactive`: start the
+   * runner's TUI on a short prompt that points at the brief file, and tell it to create
+   * `doneFile` as its last step (the TUI does not exit by itself).
+   */
+  interactive?: { briefPath: string; doneFile: string };
 }
 
 /** argv plus an optional stdin payload. Hosts that read the prompt from stdin keep it out of argv. */
 export interface ExecSpec {
   argv: string[];
   stdin?: string;
+  /** The runner needs the terminal (TUI): no stdin redirect and no pipe to the log. */
+  tty?: boolean;
 }
 
 /** Normalize an exec() result: a bare argv has no stdin. */
@@ -48,8 +56,10 @@ export interface HostAdapter {
   exec?(input: ExecInput): string[] | ExecSpec;
   /** Shown when the exec binary is not on PATH. */
   execInstallHint?: string;
-  /** A log line that means the runner did no work (it can still exit 0). */
-  execFailure?: RegExp;
+  /** Log lines that mean the run did not finish cleanly (the runner can still exit 0). */
+  execFailure?: RegExp[];
+  /** exec() honors `interactive` (a TUI in launcher sessions). */
+  interactive?: boolean;
   /** Printed by init when level < 3. */
   gateNote?: string;
 }

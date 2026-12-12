@@ -263,10 +263,15 @@ function checkRunnerOnPath(host: HostAdapter, config: ExecutorConfig, t: ExecTar
 }
 
 async function findRunnerError(host: HostAdapter, logPath: string): Promise<string | undefined> {
-  if (!host.execFailure) return undefined;
+  if (!host.execFailure?.length) return undefined;
   const log = Bun.file(logPath);
   if (!(await log.exists())) return undefined;
-  return host.execFailure.exec(await log.text())?.[0].trim();
+  const text = await log.text();
+  for (const re of host.execFailure) {
+    const m = re.exec(text);
+    if (m) return m[0].trim();
+  }
+  return undefined;
 }
 
 export async function runExec(
@@ -284,14 +289,18 @@ export async function runExec(
 
   const { base, dir, run, wt } = await prepareRun(opts, ctx, config);
   const brief = await writeBrief(opts, ctx, dir, run);
+  const briefPath = join(dir, `brief-${run}.md`);
+  const doneFile = join(dir, `run-${run}.done`);
+  const interactive = driver && host.interactive ? { briefPath, doneFile } : undefined;
   const spec = host.exec({
     prompt: brief,
     cwd: wt.path,
     model: config.model,
     effort: config.effort,
     env,
+    ...(interactive ? { interactive } : {}),
   });
-  const { argv, stdin } = toExecSpec(spec);
+  const { argv, stdin, tty } = toExecSpec(spec);
   await emit(opts, "exec.started", { run, runner: config.runner, model: config.model ?? null });
 
   const logPath = join(dir, `run-${run}.log`);
@@ -306,7 +315,8 @@ export async function runExec(
         repo: ctx.repo,
         argv,
         // The brief file holds the same text as stdin.
-        stdinFile: stdin === undefined ? undefined : join(dir, `brief-${run}.md`),
+        stdinFile: stdin === undefined || tty ? undefined : briefPath,
+        doneFile: tty ? doneFile : undefined,
         env,
         dir,
         run,
