@@ -193,6 +193,19 @@ describe("runExec with a launcher", () => {
       FAKE_API_KEY: \${FAKE_SECRET}
 `;
 
+  test("a missing runner binary fails before the worktree exists, with the host hint", async () => {
+    const host = { ...fakeHost(() => mode), execInstallHint: "install it" };
+    await expect(
+      runExec(
+        opts({
+          resolveHost: (id) => (id === "fake" ? host : undefined),
+          which: () => null,
+        }),
+      ),
+    ).rejects.toThrow(/runner fake needs `.+` on PATH: install it/);
+    expect(existsSync(worktreePath(ws.repo, "m", 1))).toBe(false);
+  });
+
   test("a missing launcher binary fails before the worktree exists", async () => {
     await rm(ws.repo, { recursive: true, force: true });
     ws = await makeWorkspace({ executor: withLauncher("herdr") });

@@ -4,6 +4,7 @@ import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { LauncherId } from "./config";
+import { toShPath, toShPathList } from "./shell";
 import type { SpawnResult } from "./spawn";
 
 export type ShResult = { code: number; stdout: string; stderr: string };
@@ -18,6 +19,14 @@ export interface StartSpec {
   repo: string;
   /** Absolute path of run-<n>.sh. */
   script: string;
+  /** POSIX shell that runs the script: `sh`, or bash.exe on Windows. */
+  shell?: string;
+}
+
+/** The shell command line that runs the script (tmux and orca take one string). */
+function scriptCommand(s: StartSpec): string {
+  const shell = s.shell ?? "sh";
+  return `${shell === "sh" ? "sh" : shQuote(toShPath(shell))} ${shQuote(toShPath(s.script))}`;
 }
 
 export interface LauncherDriver {
@@ -92,7 +101,7 @@ export function tmuxDriver(sh: Sh = realSh): LauncherDriver {
         "-k",
         "-t",
         `=${s.name}:`,
-        `sh ${shQuote(s.script)}`,
+        scriptCommand(s),
       ]);
       return undefined;
     },
@@ -127,8 +136,8 @@ export function herdrDriver(sh: Sh = realSh): LauncherDriver {
         s.name,
         "--cwd",
         s.cwd,
-        "sh",
-        s.script,
+        s.shell ?? "sh",
+        toShPath(s.script),
       ]);
       return undefined;
     },
@@ -172,7 +181,7 @@ export function orcaDriver(sh: Sh = realSh): LauncherDriver {
         "--title",
         s.name,
         "--command",
-        `sh ${shQuote(s.script)}`,
+        scriptCommand(s),
         "--json",
       ]);
       const handle = (JSON.parse(r.stdout) as { result?: { terminal?: { handle?: string } } })
@@ -209,17 +218,18 @@ export interface RunScriptInput {
 }
 
 /** The script every launcher starts. It holds paths and argv only, never env values. */
-export function runScript(i: RunScriptInput): string {
-  const cmd = i.argv.map(shQuote).join(" ") + (i.stdinFile ? ` < ${shQuote(i.stdinFile)}` : "");
-  const lines = ["#!/bin/sh", `cd ${shQuote(i.cwd)} || exit 1`];
+export function runScript(i: RunScriptInput, platform: NodeJS.Platform = process.platform): string {
+  const q = (p: string) => shQuote(toShPath(p, platform));
+  const cmd = i.argv.map(shQuote).join(" ") + (i.stdinFile ? ` < ${q(i.stdinFile)}` : "");
+  const lines = ["#!/bin/sh", `cd ${q(i.cwd)} || exit 1`];
   if (i.envFile) {
-    const f = shQuote(i.envFile);
+    const f = q(i.envFile);
     lines.push(`if [ -f ${f} ]; then set -a; . ${f}; set +a; rm -f ${f}; fi`);
   }
-  const tmp = shQuote(`${i.exitPath}.tmp`);
+  const tmp = q(`${i.exitPath}.tmp`);
   lines.push(
-    `{ ${cmd}; echo $? > ${tmp}; } 2>&1 | tee -a ${shQuote(i.logPath)}`,
-    `mv ${tmp} ${shQuote(i.exitPath)}`,
+    `{ ${cmd}; echo $? > ${tmp}; } 2>&1 | tee -a ${q(i.logPath)}`,
+    `mv ${tmp} ${q(i.exitPath)}`,
     "",
   );
   return lines.join("\n");
@@ -271,6 +281,8 @@ export interface RunInLauncherOptions {
   logPath: string;
   timeoutMs: number;
   pollMs?: number;
+  /** POSIX shell that runs run-<n>.sh (default `sh`). */
+  shell?: string;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -289,7 +301,10 @@ export async function runInLauncher(o: RunInLauncherOptions): Promise<SpawnResul
   };
   try {
     // The session gets the launcher server's env, which can be older than haren's: pass PATH too.
-    const path: Record<string, string> = process.env.PATH ? { PATH: process.env.PATH } : {};
+    // On Windows the PATH is `;`-separated with drive letters: convert it for the POSIX shell.
+    const path: Record<string, string> = process.env.PATH
+      ? { PATH: toShPathList(process.env.PATH) }
+      : {};
     envFile = await writeEnvFile({ ...path, ...o.env });
     await writeFile(
       script,
@@ -305,7 +320,13 @@ export async function runInLauncher(o: RunInLauncherOptions): Promise<SpawnResul
     );
     const old = await readLauncherState(statePath);
     await o.driver.remove(o.name, old?.name === o.name ? old.handle : undefined);
-    const handle = await o.driver.start({ name: o.name, cwd: o.cwd, repo: o.repo, script });
+    const handle = await o.driver.start({
+      name: o.name,
+      cwd: o.cwd,
+      repo: o.repo,
+      script,
+      shell: o.shell,
+    });
     const state: LauncherState = { launcher: o.driver.id, name: o.name };
     if (handle) state.handle = handle;
     await writeFile(statePath, JSON.stringify(state, null, 2) + "\n");

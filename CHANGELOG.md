@@ -2,6 +2,18 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## 1.9.1
+
+### Fixed
+
+- **Launchers on Windows**: `models.executor.launcher` (tmux, herdr, orca) no longer refuses Windows. haren uses `bash` or `sh` on PATH (not WSL's), else Git Bash, to run `run-<n>.sh` and the test command, and writes `/c/...` paths and a POSIX `PATH` into the script.
+- **Claude Code gate hook path**: `.claude/settings.json` now runs `bun "$CLAUDE_PROJECT_DIR/<haren>/hooks/brainstorm-gate.ts"`, so the hook works when the shell is in a repo below the workspace. Run `haren upgrade` to replace the old entry.
+- **Missing runner binary**: `haren exec` stops before it makes a worktree and names the binary. For `antigravity` it says to run `agy install` or add `%LOCALAPPDATA%\agy\bin` to PATH on Windows.
+
+### New
+
+- **`models.executor.effort`** (`none | low | medium | high | xhigh | max`): passed as `agy --effort`. Other runners ignore it.
+
 ## 1.9.0
 
 Both new features are experimental and off by default. The runner fixes apply to every `haren exec` run.

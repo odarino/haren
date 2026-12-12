@@ -47,7 +47,7 @@ Design specs are written to Haren artifact folders, NOT to docs/superpowers/spec
         "hooks": [
           {
             "type": "command",
-            "command": "bun haren/hooks/brainstorm-gate.ts"
+            "command": "bun \\"$CLAUDE_PROJECT_DIR/haren/hooks/brainstorm-gate.ts\\""
           }
         ]
       }
@@ -191,7 +191,7 @@ Design specs are written to Haren artifact folders, NOT to docs/superpowers/spec
         "hooks": [
           {
             "type": "command",
-            "command": "bun haren/hooks/brainstorm-gate.ts"
+            "command": "bun \\"$CLAUDE_PROJECT_DIR/haren/hooks/brainstorm-gate.ts\\""
           }
         ]
       }
@@ -796,7 +796,7 @@ Design specs are written to Haren artifact folders, NOT to docs/superpowers/spec
         "hooks": [
           {
             "type": "command",
-            "command": "bun haren/hooks/brainstorm-gate.ts"
+            "command": "bun \\"$CLAUDE_PROJECT_DIR/haren/hooks/brainstorm-gate.ts\\""
           }
         ]
       }
@@ -1170,7 +1170,7 @@ Design specs are written to Haren artifact folders, NOT to docs/superpowers/spec
         "hooks": [
           {
             "type": "command",
-            "command": "bun haren/hooks/brainstorm-gate.ts"
+            "command": "bun \\"$CLAUDE_PROJECT_DIR/haren/hooks/brainstorm-gate.ts\\""
           }
         ]
       }

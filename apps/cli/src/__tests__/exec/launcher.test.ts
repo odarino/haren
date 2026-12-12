@@ -167,6 +167,12 @@ describe("drivers", () => {
     ]);
   });
 
+  test("herdr runs the script with the given shell", async () => {
+    const { sh, calls } = recordingSh();
+    await herdrDriver(sh).start({ ...spec, shell: "C:\\Program Files\\Git\\bin\\bash.exe" });
+    expect(calls[0]!.slice(-2)).toEqual(["C:\\Program Files\\Git\\bin\\bash.exe", "/d/run-1.sh"]);
+  });
+
   test("orca registers the repo, creates the terminal and returns its handle", async () => {
     const { sh, calls } = recordingSh((argv) => {
       if (argv[1] === "status") return '{"result":{"app":{"running":true}}}';

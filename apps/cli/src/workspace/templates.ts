@@ -16,6 +16,14 @@ export function gateCommand(harenDirName: string, host?: string): string {
   return `bun ${harenDirName}/hooks/brainstorm-gate.ts${host ? ` --host ${host}` : ""}`;
 }
 
+/**
+ * The Claude Code gate command. Claude Code runs hooks in the shell's current folder, which
+ * can be a repo below the workspace: $CLAUDE_PROJECT_DIR makes the path absolute.
+ */
+export function claudeGateCommand(harenDirName: string): string {
+  return `bun "$CLAUDE_PROJECT_DIR/${harenDirName}/hooks/brainstorm-gate.ts"`;
+}
+
 export const editorConfigTemplate = `## Haren Framework
 
 This workspace uses the Haren agentic SDLC framework.

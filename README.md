@@ -608,10 +608,13 @@ models:
     maxRetries: 2 # default 2
     timeoutMinutes: 30 # default 30
     launcher: tmux # optional: none (default) | tmux | herdr | orca
+    effort: medium # optional: none | low | medium | high | xhigh | max (antigravity only)
 ```
 
 To run Gemini on your Google AI Pro / Ultra quota, use `runner: antigravity`
-(binary `agy`, model names from `agy models`).
+(binary `agy`, model names from `agy models`). On Windows, the installer puts
+`agy.exe` in `%LOCALAPPDATA%\agy\bin`: run `agy install` or add that folder to PATH.
+`haren exec` stops before it makes a worktree when the runner binary is not on PATH.
 
 Each runner gets the permissions it needs to edit files and run the test
 command without a prompt: `claude --permission-mode acceptEdits --allowedTools Bash`,
@@ -627,7 +630,9 @@ title). The session stays after the run so you can read the output;
 waits for `run-<n>.exit`. The executor env goes to a temporary 0600 file that
 the script deletes before the runner starts, so secrets never land in the haren
 folder or in argv. The launcher needs its CLI on PATH (`tmux`, `hc` from
-herdr-core, or `orca`) and a POSIX shell; Orca must be installed and is opened
+herdr-core, or `orca`) and a POSIX shell. On Windows haren uses `bash` or `sh` on
+PATH (not the WSL one), else Git Bash (`C:\Program Files\Git\bin\bash.exe`), and
+gives it `/c/...` paths. Orca must be installed and is opened
 when it is not running. The session starts with the launcher server's
 environment plus `PATH` and the executor env. On timeout, tmux and herdr stop
 the program; Orca has no such call, so haren closes the terminal.

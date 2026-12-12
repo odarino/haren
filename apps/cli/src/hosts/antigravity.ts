@@ -27,14 +27,21 @@ export const antigravity: HostAdapter = {
   ],
   detect: (ws) => existsSync(join(ws, ".agents", "agents")),
   /**
-   * A piped prompt with no `-p` starts print mode, so the brief stays out of argv
-   * (`-p` takes the next word as the prompt). cwd is set by the caller. Headless runs
+   * A prompt on stdin (pipe or file) with no `-p` starts print mode, so the brief stays out
+   * of argv. Do not add `--print`: it takes the next word as the prompt (checked on agy 1.5.27). cwd is set by the caller. Headless runs
    * auto-deny what needs approval: accept-edits allows workspace edits, and the allow
    * rule lets the executor run the test command. Edits outside the workspace stay denied.
    */
-  exec: ({ prompt, model }) => ({
-    argv: ["agy", ...AGY_FLAGS, ...(model ? ["--model", model] : [])],
+  exec: ({ prompt, model, effort }) => ({
+    argv: [
+      "agy",
+      ...AGY_FLAGS,
+      ...(model ? ["--model", model] : []),
+      ...(effort ? ["--effort", effort] : []),
+    ],
     stdin: prompt,
   }),
+  execInstallHint:
+    "install the Antigravity CLI; on Windows run `agy install` or add %LOCALAPPDATA%\\agy\\bin to PATH",
   gateNote: GATE_NOTE_NO_HOOK,
 };

@@ -1,7 +1,7 @@
 import { existsSync } from "fs";
 import { join } from "path";
 import { mergeClaudeSettings } from "../workspace/root-files";
-import { gateCommand } from "../workspace/templates";
+import { claudeGateCommand } from "../workspace/templates";
 import { frameworkCopies, instructionBlock } from "./shared";
 import type { HostAdapter } from "./types";
 
@@ -12,7 +12,7 @@ export const claudeCode: HostAdapter = {
   level: 3,
   roots: ["CLAUDE.md", ".claude/"],
   files(ctx) {
-    const command = gateCommand(ctx.harenName);
+    const command = claudeGateCommand(ctx.harenName);
     return [
       instructionBlock("CLAUDE.md", ctx),
       { path: ".claude/settings.json", make: (old) => mergeClaudeSettings(old, command) },

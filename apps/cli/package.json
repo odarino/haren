@@ -1,6 +1,6 @@
 {
   "name": "@odarino/haren",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Minimal skill-based agentic SDLC framework",
   "type": "module",
   "license": "MIT",
