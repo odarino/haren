@@ -121,12 +121,34 @@ export function tmuxDriver(sh: Sh = realSh): LauncherDriver {
   };
 }
 
-export function herdrDriver(sh: Sh = realSh): LauncherDriver {
+/**
+ * The herdr space of the terminal haren runs in. A terminal with this label shows as a new
+ * tab in that space of the herdr app; with no label it is detached (reachable by `hc attach`).
+ */
+async function herdrSpace(sh: Sh, terminalId: string | undefined): Promise<string | undefined> {
+  if (!terminalId) return undefined;
+  const r = await sh(["hc", "get", terminalId, "--json"]);
+  if (r.code !== 0) return undefined;
+  try {
+    const space = (JSON.parse(r.stdout) as { labels?: Record<string, string> }).labels?.[
+      "herdr.space"
+    ];
+    return typeof space === "string" && space ? space : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function herdrDriver(
+  sh: Sh = realSh,
+  env: Record<string, string | undefined> = process.env,
+): LauncherDriver {
   return {
     id: "herdr",
     binary: "hc",
     installHint: "install herdr-core: curl -fsSL https://releases.herdr.dev/core/install.sh | sh",
     async start(s) {
+      const space = await herdrSpace(sh, env.HC_TERMINAL_ID);
       await must(sh, [
         "hc",
         "run",
@@ -134,6 +156,7 @@ export function herdrDriver(sh: Sh = realSh): LauncherDriver {
         "--no-parent",
         "--name",
         s.name,
+        ...(space ? ["--label", `herdr.space=${space}`] : []),
         "--cwd",
         s.cwd,
         s.shell ?? "sh",

@@ -2,6 +2,12 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## 1.9.3
+
+### Fixed
+
+- **herdr launcher session shows in the herdr app**: `hc run --no-parent` made a detached terminal with no tab, reachable only by `hc attach`. When haren runs inside a herdr terminal, the session now gets that terminal's `herdr.space` label and opens as a new tab in the same space. Outside herdr it stays detached.
+
 ## 1.9.2
 
 ### Fixed

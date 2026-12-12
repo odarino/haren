@@ -146,7 +146,7 @@ describe("drivers", () => {
 
   test("herdr starts a named background terminal in the worktree", async () => {
     const { sh, calls } = recordingSh();
-    const d = herdrDriver(sh);
+    const d = herdrDriver(sh, {});
     await d.start(spec);
     expect(calls[0]).toEqual([
       "hc",
@@ -167,9 +167,29 @@ describe("drivers", () => {
     ]);
   });
 
+  test("herdr puts the terminal in the caller's herdr space, so it shows as a tab", async () => {
+    const { sh, calls } = recordingSh((argv) =>
+      argv[1] === "get"
+        ? JSON.stringify({ labels: { "herdr.space": "spa1", where: "ws / 1" } })
+        : "",
+    );
+    await herdrDriver(sh, { HC_TERMINAL_ID: "t6q" }).start(spec);
+    expect(calls[0]).toEqual(["hc", "get", "t6q", "--json"]);
+    expect(calls[1]!.slice(0, 8)).toEqual([
+      "hc",
+      "run",
+      "--bg",
+      "--no-parent",
+      "--name",
+      "haren-m-1",
+      "--label",
+      "herdr.space=spa1",
+    ]);
+  });
+
   test("herdr runs the script with the given shell", async () => {
     const { sh, calls } = recordingSh();
-    await herdrDriver(sh).start({ ...spec, shell: "C:\\Program Files\\Git\\bin\\bash.exe" });
+    await herdrDriver(sh, {}).start({ ...spec, shell: "C:\\Program Files\\Git\\bin\\bash.exe" });
     expect(calls[0]!.slice(-2)).toEqual(["C:\\Program Files\\Git\\bin\\bash.exe", "/d/run-1.sh"]);
   });
 
