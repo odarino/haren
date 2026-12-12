@@ -17,6 +17,10 @@ case "$mode" in
     mkdir -p src && echo done > src/done.txt
     mkdir -p "$3" && echo bad > "$3/hacked.md"
     ;;
+  base)
+    # Edits the main checkout (the worktree is <repo>/.haren-worktrees/<name>).
+    mkdir -p ../../src && echo done > ../../src/done.txt
+    ;;
   sleep)
     sleep 30
     ;;

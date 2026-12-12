@@ -193,6 +193,17 @@ describe("runExec with a launcher", () => {
       FAKE_API_KEY: \${FAKE_SECRET}
 `;
 
+  test("an edit in the base checkout is a violation", async () => {
+    mode = "base";
+    const { result } = await runExec(opts());
+    expect(result.pass).toBe(false);
+    expect(result.violations).toContainEqual({
+      path: "src/done.txt",
+      reason:
+        "base checkout changed during the run (the runner edited the main repo, not the worktree)",
+    });
+  });
+
   test("a runner failure line in the log fails the run even with exit 0", async () => {
     const host = { ...fakeHost(() => mode), execFailure: [/^fake-runner mode=pass$/m] };
     const { result } = await runExec(

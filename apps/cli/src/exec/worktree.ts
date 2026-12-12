@@ -25,6 +25,17 @@ export async function baseBranch(repo: string): Promise<string> {
   throw new Error(`${repo} is on a detached HEAD. Check out a branch first, then run again.`);
 }
 
+/**
+ * `git status --porcelain` lines of the base checkout, all untracked files included.
+ * The worktree folder and `ignoreDir` (the haren folder) do not count.
+ */
+export async function baseStatus(repo: string, ignoreDir?: string | null): Promise<Set<string>> {
+  const spec = ["--", ".", `:(exclude)${WORKTREE_DIR}`];
+  if (ignoreDir) spec.push(`:(exclude)${ignoreDir}`);
+  const out = await git(["status", "--porcelain", "--untracked-files=all", ...spec], repo);
+  return new Set(out.split("\n").filter((l) => l.trim()));
+}
+
 /** Tracked changes block a run. Changes under `ignoreDir` (the haren folder) do not count. */
 export async function assertClean(repo: string, ignoreDir?: string | null): Promise<void> {
   const spec = ignoreDir ? ["--", ".", `:(exclude)${ignoreDir}`] : [];

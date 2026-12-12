@@ -2,6 +2,13 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## 1.9.4
+
+### Fixed
+
+- **Edits in the main checkout are caught**: on Windows the agy TUI edited the main checkout instead of the worktree. haren now compares `git status` of the base checkout before and after the run; a new change there is a violation ("base checkout changed during the run"), so the run fails. The agy prompt and the task brief name the worktree as the only place to edit.
+- **haren folder check ignores `.git/`**: git can write objects there on its own (gc, a commit just before the run), which was reported as "haren folder changed during the run".
+
 ## 1.9.3
 
 ### Fixed
