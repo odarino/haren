@@ -194,7 +194,7 @@ describe("runExec with a launcher", () => {
 `;
 
   test("a runner failure line in the log fails the run even with exit 0", async () => {
-    const host = { ...fakeHost(() => mode), execFailure: /^fake-runner mode=pass$/m };
+    const host = { ...fakeHost(() => mode), execFailure: [/^fake-runner mode=pass$/m] };
     const { result } = await runExec(
       opts({ resolveHost: (id) => (id === "fake" ? host : undefined) }),
     );

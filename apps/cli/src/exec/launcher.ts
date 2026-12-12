@@ -121,12 +121,34 @@ export function tmuxDriver(sh: Sh = realSh): LauncherDriver {
   };
 }
 
-export function herdrDriver(sh: Sh = realSh): LauncherDriver {
+/**
+ * The herdr space of the terminal haren runs in. A terminal with this label shows as a new
+ * tab in that space of the herdr app; with no label it is detached (reachable by `hc attach`).
+ */
+async function herdrSpace(sh: Sh, terminalId: string | undefined): Promise<string | undefined> {
+  if (!terminalId) return undefined;
+  const r = await sh(["hc", "get", terminalId, "--json"]);
+  if (r.code !== 0) return undefined;
+  try {
+    const space = (JSON.parse(r.stdout) as { labels?: Record<string, string> }).labels?.[
+      "herdr.space"
+    ];
+    return typeof space === "string" && space ? space : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function herdrDriver(
+  sh: Sh = realSh,
+  env: Record<string, string | undefined> = process.env,
+): LauncherDriver {
   return {
     id: "herdr",
     binary: "hc",
     installHint: "install herdr-core: curl -fsSL https://releases.herdr.dev/core/install.sh | sh",
     async start(s) {
+      const space = await herdrSpace(sh, env.HC_TERMINAL_ID);
       await must(sh, [
         "hc",
         "run",
@@ -134,6 +156,7 @@ export function herdrDriver(sh: Sh = realSh): LauncherDriver {
         "--no-parent",
         "--name",
         s.name,
+        ...(space ? ["--label", `herdr.space=${space}`] : []),
         "--cwd",
         s.cwd,
         s.shell ?? "sh",
@@ -215,6 +238,8 @@ export interface RunScriptInput {
   envFile?: string;
   logPath: string;
   exitPath: string;
+  /** TUI mode: the runner writes this file when it is done. */
+  doneFile?: string;
 }
 
 /** The script every launcher starts. It holds paths and argv only, never env values. */
@@ -227,6 +252,25 @@ export function runScript(i: RunScriptInput, platform: NodeJS.Platform = process
     lines.push(`if [ -f ${f} ]; then set -a; . ${f}; set +a; rm -f ${f}; fi`);
   }
   const tmp = q(`${i.exitPath}.tmp`);
+  const exit = q(i.exitPath);
+  if (i.doneFile) {
+    // TUI runner: it needs the terminal, so no pipe. It does not exit after its turn: a
+    // watcher writes exit 0 when the runner writes the done file. The TUI stays open to read.
+    const done = q(i.doneFile);
+    const log = q(i.logPath);
+    lines.push(
+      `rm -f ${done}`,
+      `echo "haren: interactive run, output is in this session" >> ${log}`,
+      `( while [ ! -f ${done} ]; do sleep 2; done; echo "haren: done file written" >> ${log}; echo 0 > ${tmp}; mv ${tmp} ${exit} ) &`,
+      "watcher=$!",
+      i.argv.map(shQuote).join(" "),
+      "code=$?",
+      'kill "$watcher" 2>/dev/null',
+      `if [ ! -f ${exit} ]; then echo "haren: runner exited $code before the done file" >> ${log}; echo "$code" > ${tmp}; mv ${tmp} ${exit}; fi`,
+      "",
+    );
+    return lines.join("\n");
+  }
   lines.push(
     `{ ${cmd}; echo $? > ${tmp}; } 2>&1 | tee -a ${q(i.logPath)}`,
     `mv ${tmp} ${q(i.exitPath)}`,
@@ -283,6 +327,8 @@ export interface RunInLauncherOptions {
   pollMs?: number;
   /** POSIX shell that runs run-<n>.sh (default `sh`). */
   shell?: string;
+  /** TUI mode: see RunScriptInput.doneFile. */
+  doneFile?: string;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -315,6 +361,7 @@ export async function runInLauncher(o: RunInLauncherOptions): Promise<SpawnResul
         envFile,
         logPath: o.logPath,
         exitPath,
+        doneFile: o.doneFile,
       }),
       { mode: 0o700 },
     );
