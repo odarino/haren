@@ -2,6 +2,13 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## 1.9.2
+
+### Fixed
+
+- **Antigravity runner reads files outside the worktree**: headless `agy` auto-denied `read_file` outside its workspace (the brief points at specs in the haren folder), so it exited 0 with no output. The runner now also allows `read_file(*)`. Edits outside the workspace stay denied.
+- **A runner that did no work fails the run**: when the log has agy's "no output produced" line, the result gets `runnerError` and `pass: false`, even with exit code 0.
+
 ## 1.9.1
 
 ### Fixed

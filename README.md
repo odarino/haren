@@ -619,7 +619,7 @@ To run Gemini on your Google AI Pro / Ultra quota, use `runner: antigravity`
 Each runner gets the permissions it needs to edit files and run the test
 command without a prompt: `claude --permission-mode acceptEdits --allowedTools Bash`,
 `agent --force`, `qwen --allowed-tools run_shell_command`,
-`agy --mode accept-edits` with a `command(*)` allow rule. Deny rules and admin policies still apply.
+`agy --mode accept-edits` with `command(*)` and `read_file(*)` allow rules. Deny rules and admin policies still apply.
 `claude-code`, `codex` and `antigravity` read the brief from stdin, so it does
 not show in `ps` and does not hit the Windows command-line limit.
 

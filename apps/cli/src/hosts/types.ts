@@ -48,6 +48,8 @@ export interface HostAdapter {
   exec?(input: ExecInput): string[] | ExecSpec;
   /** Shown when the exec binary is not on PATH. */
   execInstallHint?: string;
+  /** A log line that means the runner did no work (it can still exit 0). */
+  execFailure?: RegExp;
   /** Printed by init when level < 3. */
   gateNote?: string;
 }

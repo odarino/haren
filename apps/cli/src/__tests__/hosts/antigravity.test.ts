@@ -37,7 +37,7 @@ describe("antigravity host", () => {
         "--mode",
         "accept-edits",
         "--settings",
-        '{"permissions":{"allow":["command(*)"]}}',
+        '{"permissions":{"allow":["command(*)","read_file(*)"]}}',
       ],
       stdin: "p",
     });

@@ -262,6 +262,13 @@ function checkRunnerOnPath(host: HostAdapter, config: ExecutorConfig, t: ExecTar
   }
 }
 
+async function findRunnerError(host: HostAdapter, logPath: string): Promise<string | undefined> {
+  if (!host.execFailure) return undefined;
+  const log = Bun.file(logPath);
+  if (!(await log.exists())) return undefined;
+  return host.execFailure.exec(await log.text())?.[0].trim();
+}
+
 export async function runExec(
   opts: RunExecOptions,
 ): Promise<{ result: ExecResult; resultPath: string }> {
@@ -308,6 +315,7 @@ export async function runExec(
         shell,
       })
     : await runWithTimeout(argv, { ...spawnOpts, stdin });
+  const runnerError = await findRunnerError(host, logPath);
   const harenChanged = diffSnapshot(before, await harenSnapshot(opts.harenDir));
   const commit = await commitAll(wt.path, `exec(${opts.module}): task ${opts.task} run ${run}`);
   const test = ctx.task.test ?? "";
@@ -325,6 +333,7 @@ export async function runExec(
     runner: config.runner,
     ...(config.model ? { model: config.model } : {}),
     exitCode: exec.exitCode,
+    ...(runnerError ? { runnerError } : {}),
     timedOut: exec.timedOut,
     tests: { command: test, exitCode: tests.exitCode },
     violations,

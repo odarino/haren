@@ -193,6 +193,16 @@ describe("runExec with a launcher", () => {
       FAKE_API_KEY: \${FAKE_SECRET}
 `;
 
+  test("a runner failure line in the log fails the run even with exit 0", async () => {
+    const host = { ...fakeHost(() => mode), execFailure: /^fake-runner mode=pass$/m };
+    const { result } = await runExec(
+      opts({ resolveHost: (id) => (id === "fake" ? host : undefined) }),
+    );
+    expect(result.exitCode).toBe(0);
+    expect(result.runnerError).toBe("fake-runner mode=pass");
+    expect(result.pass).toBe(false);
+  });
+
   test("a missing runner binary fails before the worktree exists, with the host hint", async () => {
     const host = { ...fakeHost(() => mode), execInstallHint: "install it" };
     await expect(

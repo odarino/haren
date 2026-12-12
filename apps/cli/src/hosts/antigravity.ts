@@ -11,7 +11,9 @@ const AGY_FLAGS = [
   "--mode",
   "accept-edits",
   "--settings",
-  JSON.stringify({ permissions: { allow: ["command(*)"] } }),
+  // read_file(*): the brief points at specs outside the worktree, and a headless read
+  // outside the workspace is auto-denied (agy then exits 0 with no output).
+  JSON.stringify({ permissions: { allow: ["command(*)", "read_file(*)"] } }),
 ];
 
 export const antigravity: HostAdapter = {
@@ -41,6 +43,7 @@ export const antigravity: HostAdapter = {
     ],
     stdin: prompt,
   }),
+  execFailure: /^.*no output produced.*$/m,
   execInstallHint:
     "install the Antigravity CLI; on Windows run `agy install` or add %LOCALAPPDATA%\\agy\\bin to PATH",
   gateNote: GATE_NOTE_NO_HOOK,
