@@ -1,5 +1,7 @@
 import { existsSync } from "fs";
-import { join } from "path";
+import { mkdir, readFile, writeFile } from "fs/promises";
+import { homedir } from "os";
+import { dirname, join } from "path";
 import { agentFiles, GATE_NOTE_NO_HOOK, instructionBlock, skillFiles } from "./shared";
 import type { HostAdapter } from "./types";
 
@@ -15,6 +17,50 @@ const AGY_FLAGS = [
   // outside the workspace is auto-denied (agy then exits 0 with no output).
   JSON.stringify({ permissions: { allow: ["command(*)", "read_file(*)"] } }),
 ];
+
+/** agy keeps its trust list here; it trusts exact paths only, not subfolders (agy 1.5.x). */
+export function agySettingsPath(home: string = homedir()): string {
+  return join(home, ".gemini", "antigravity-cli", "settings.json");
+}
+
+async function readSettings(file: string): Promise<Record<string, unknown>> {
+  if (!existsSync(file)) return {};
+  const text = await readFile(file, "utf8");
+  let data: unknown;
+  try {
+    data = text.trim() ? JSON.parse(text) : {};
+  } catch {
+    throw new Error(`cannot parse ${file}; trustWorktree leaves it unchanged`);
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error(`${file} is not a JSON object; trustWorktree leaves it unchanged`);
+  }
+  return data as Record<string, unknown>;
+}
+
+function trustList(s: Record<string, unknown>, file: string): string[] {
+  const list = s.trustedWorkspaces ?? [];
+  if (!Array.isArray(list)) throw new Error(`${file}: trustedWorkspaces is not a list`);
+  return list as string[];
+}
+
+/** Add the exact path to trustedWorkspaces. The undo reads the file again and removes only that path. */
+export async function trustAgyWorkspace(path: string, home?: string): Promise<() => Promise<void>> {
+  const file = agySettingsPath(home);
+  const settings = await readSettings(file);
+  const list = trustList(settings, file);
+  if (list.includes(path)) return async () => {};
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(
+    file,
+    JSON.stringify({ ...settings, trustedWorkspaces: [...list, path] }, null, 2) + "\n",
+  );
+  return async () => {
+    const now = await readSettings(file);
+    const rest = trustList(now, file).filter((p) => p !== path);
+    await writeFile(file, JSON.stringify({ ...now, trustedWorkspaces: rest }, null, 2) + "\n");
+  };
+}
 
 export const antigravity: HostAdapter = {
   id: "antigravity",
@@ -55,6 +101,7 @@ export const antigravity: HostAdapter = {
   },
   execFailure: [/^.*no output produced.*$/m, /^.*waiting for \d+ background task.*$/m],
   interactive: true,
+  trustWorkspace: trustAgyWorkspace,
   execInstallHint:
     "install the Antigravity CLI; on Windows run `agy install` or add %LOCALAPPDATA%\\agy\\bin to PATH",
   gateNote: GATE_NOTE_NO_HOOK,

@@ -60,6 +60,11 @@ export interface HostAdapter {
   execFailure?: RegExp[];
   /** exec() honors `interactive` (a TUI in launcher sessions). */
   interactive?: boolean;
+  /**
+   * Opt-in (`models.executor.trustWorktree`): mark `path` as trusted in the runner's own
+   * settings before the run. Returns the undo, which removes only what it added.
+   */
+  trustWorkspace?(path: string, home?: string): Promise<() => Promise<void>>;
   /** Printed by init when level < 3. */
   gateNote?: string;
 }

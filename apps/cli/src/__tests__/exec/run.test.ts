@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cleanExec, execDir, runExec, type RunExecOptions } from "../../exec/run";
@@ -202,6 +202,28 @@ describe("runExec with a launcher", () => {
       reason:
         "base checkout changed during the run (the runner edited the main repo, not the worktree)",
     });
+  });
+
+  test("trustWorktree trusts the worktree path during the run and undoes it after", async () => {
+    await writeFile(
+      join(ws.harenDir, "manifest.yaml"),
+      (await readFile(join(ws.harenDir, "manifest.yaml"), "utf8")).replace(
+        "    maxRetries: 2\n",
+        "    maxRetries: 2\n    trustWorktree: true\n",
+      ),
+    );
+    const calls: string[] = [];
+    const host = {
+      ...fakeHost(() => mode),
+      trustWorkspace: async (path: string, home?: string) => {
+        calls.push(`trust ${path} ${home}`);
+        return async () => {
+          calls.push("undo");
+        };
+      },
+    };
+    await runExec(opts({ resolveHost: (id) => (id === "fake" ? host : undefined), home: "/h" }));
+    expect(calls).toEqual([`trust ${realpathSync(worktreePath(ws.repo, "m", 1))} /h`, "undo"]);
   });
 
   test("a runner failure line in the log fails the run even with exit 0", async () => {

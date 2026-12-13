@@ -2,6 +2,16 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## 1.9.5
+
+### Added
+
+- **`models.executor.trustWorktree`** (antigravity only, default `false`): agy trusts exact paths only, so each new worktree asked for trust and blocked the run. When `true`, haren adds the exact worktree path to `trustedWorkspaces` in `~/.gemini/antigravity-cli/settings.json` before the run and removes only that path after it. Other settings stay; an unreadable settings file stops the run unchanged. A killed run can leave the path in the file.
+
+### Docs
+
+- README warns not to put a folder that contains the repo in agy's `trustedWorkspaces`: agy can then edit the main checkout instead of the worktree.
+
 ## 1.9.4
 
 ### Fixed

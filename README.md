@@ -609,12 +609,25 @@ models:
     timeoutMinutes: 30 # default 30
     launcher: tmux # optional: none (default) | tmux | herdr | orca
     effort: medium # optional: none | low | medium | high | xhigh | max (antigravity only)
+    trustWorktree: false # optional, antigravity only, default false (see below)
 ```
 
 To run Gemini on your Google AI Pro / Ultra quota, use `runner: antigravity`
 (binary `agy`, model names from `agy models`). On Windows, the installer puts
 `agy.exe` in `%LOCALAPPDATA%\agy\bin`: run `agy install` or add that folder to PATH.
 `haren exec` stops before it makes a worktree when the runner binary is not on PATH.
+
+> **Warning:** do not put a folder that contains the repo (for example its parent
+> folder) in `trustedWorkspaces` of agy (`~/.gemini/antigravity-cli/settings.json`).
+> agy can then take the main checkout as its workspace and edit it instead of the
+> worktree. haren reports such edits as a violation, but you must clean the checkout.
+
+agy trusts exact paths only, not their subfolders, so each new worktree asks for
+trust. With `trustWorktree: true`, haren adds the exact worktree path to
+`trustedWorkspaces` before the run and removes it after the run; other entries stay.
+Caution: this edits your agy settings file, agy then runs in the worktree without
+the trust question, and a run that is killed (not a timeout) can leave the path in
+the file. Remove such an entry by hand.
 
 Each runner gets the permissions it needs to edit files and run the test
 command without a prompt: `claude --permission-mode acceptEdits --allowedTools Bash`,
@@ -628,7 +641,8 @@ can open and watch, named `haren-<module>-<task>` (an Orca terminal with that
 title). With herdr, run haren from a herdr terminal: the session opens as a new
 tab in the same space (outside herdr it is detached; use `hc attach`). The `antigravity` runner
 runs its TUI in the session (`agy -i`) and writes `run-<n>.done` when it is done; the
-TUI stays open. agy can ask to trust a new worktree: confirm it in the session. The session stays after the run so you can read the output;
+TUI stays open. agy can ask to trust a new worktree: confirm it in the session, or set
+`trustWorktree: true`. The session stays after the run so you can read the output;
 `haren exec --clean` removes it. haren writes `run-<n>.sh` next to the log and
 waits for `run-<n>.exit`. The executor env goes to a temporary 0600 file that
 the script deletes before the runner starts, so secrets never land in the haren

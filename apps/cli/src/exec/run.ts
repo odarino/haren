@@ -53,6 +53,8 @@ export interface ExecTarget {
   which?: (bin: string) => string | null;
   /** Test override: the POSIX shell (default: resolvePosixShell()). */
   shell?: string;
+  /** Test override: the home folder for runner settings (trustWorktree). */
+  home?: string;
 }
 
 export interface RunExecOptions extends ExecTarget {
@@ -311,24 +313,33 @@ export async function runExec(
   const harenRel = harenDirInRepo(ctx.repo, opts.harenDir);
   // A runner can pick the main checkout as its workspace: watch it too.
   const baseBefore = await baseStatus(ctx.repo, harenRel);
-  const exec = driver
-    ? await runInLauncher({
-        driver,
-        name: sessionName(opts.module, opts.task),
-        cwd: wt.path,
-        repo: ctx.repo,
-        argv,
-        // The brief file holds the same text as stdin.
-        stdinFile: stdin === undefined || tty ? undefined : briefPath,
-        doneFile: tty ? doneFile : undefined,
-        env,
-        dir,
-        run,
-        logPath,
-        timeoutMs,
-        shell,
-      })
-    : await runWithTimeout(argv, { ...spawnOpts, stdin });
+  const untrust =
+    config.trustWorktree && host.trustWorkspace
+      ? await host.trustWorkspace(wt.path, opts.home)
+      : undefined;
+  let exec: Awaited<ReturnType<typeof runWithTimeout>>;
+  try {
+    exec = driver
+      ? await runInLauncher({
+          driver,
+          name: sessionName(opts.module, opts.task),
+          cwd: wt.path,
+          repo: ctx.repo,
+          argv,
+          // The brief file holds the same text as stdin.
+          stdinFile: stdin === undefined || tty ? undefined : briefPath,
+          doneFile: tty ? doneFile : undefined,
+          env,
+          dir,
+          run,
+          logPath,
+          timeoutMs,
+          shell,
+        })
+      : await runWithTimeout(argv, { ...spawnOpts, stdin });
+  } finally {
+    await untrust?.();
+  }
   const runnerError = await findRunnerError(host, logPath);
   const harenChanged = diffSnapshot(before, await harenSnapshot(opts.harenDir));
   const baseAfter = await baseStatus(ctx.repo, harenRel);
