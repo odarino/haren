@@ -2,6 +2,7 @@ import { getHost, listHosts } from "../hosts/registry";
 import type { HostAdapter } from "../hosts/types";
 import { isExperimental } from "../workspace/experimental";
 import type { Manifest } from "../workspace/manifest";
+import { WORKTREE_LAYOUTS, type WorktreeLayout } from "./worktree";
 
 export const LAUNCHERS = ["none", "tmux", "herdr", "orca"] as const;
 export type LauncherId = (typeof LAUNCHERS)[number];
@@ -14,6 +15,8 @@ export interface ExecutorConfig {
   effort?: string;
   /** Opt-in: add the exact worktree path to the runner's trust list for the run. */
   trustWorktree: boolean;
+  /** Where the worktree goes: nested (in the repo) or sibling (next to the repo). */
+  worktreeDir: WorktreeLayout;
   env: Record<string, string>;
   maxRetries: number;
   timeoutMinutes: number;
@@ -83,6 +86,16 @@ export function readExecutorConfig(
     throw new Error(`manifest models.executor.trustWorktree is not supported by runner ${host.id}`);
   }
 
+  const worktreeDir = e.worktreeDir ?? "nested";
+  if (
+    typeof worktreeDir !== "string" ||
+    !(WORKTREE_LAYOUTS as readonly string[]).includes(worktreeDir)
+  ) {
+    throw new Error(
+      `manifest models.executor.worktreeDir must be one of: ${WORKTREE_LAYOUTS.join(", ")}`,
+    );
+  }
+
   const env: Record<string, string> = {};
   if (e.env !== undefined && e.env !== null) {
     if (typeof e.env !== "object" || Array.isArray(e.env)) {
@@ -111,6 +124,7 @@ export function readExecutorConfig(
     model: typeof e.model === "string" && e.model ? e.model : undefined,
     effort: typeof e.effort === "string" ? e.effort : undefined,
     trustWorktree: e.trustWorktree === true,
+    worktreeDir: worktreeDir as WorktreeLayout,
     env,
     maxRetries: intInRange(e.maxRetries, 2, 0, 5, "maxRetries"),
     timeoutMinutes: intInRange(e.timeoutMinutes, 30, 1, 240, "timeoutMinutes"),

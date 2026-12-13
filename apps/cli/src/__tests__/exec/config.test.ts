@@ -47,11 +47,21 @@ describe("readExecutorConfig", () => {
     );
   });
 
+  it("reads worktreeDir and rejects unknown values", () => {
+    expect(
+      readExecutorConfig(m({ runner: "claude-code", worktreeDir: "sibling" })).worktreeDir,
+    ).toBe("sibling");
+    expect(err(() => readExecutorConfig(m({ runner: "claude-code", worktreeDir: "up" })))).toBe(
+      "manifest models.executor.worktreeDir must be one of: nested, sibling",
+    );
+  });
+
   it("applies defaults", () => {
     expect(readExecutorConfig(m({ runner: "claude-code" }))).toEqual({
       runner: "claude-code",
       model: undefined,
       trustWorktree: false,
+      worktreeDir: "nested",
       env: {},
       maxRetries: 2,
       timeoutMinutes: 30,

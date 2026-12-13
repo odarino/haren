@@ -2,6 +2,12 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## 1.9.6
+
+### Added
+
+- **`models.executor.worktreeDir`** (`nested` default, or `sibling`): the nested worktree `<repo>/.haren-worktrees/<module>-<task>` breaks relative paths to sibling repos (`../other` in `Cargo.toml` and similar), so tests fail before they compile. With `sibling`, the worktree is `<repo-parent>/<repo>-wt-<module>-<task>`, at the same depth as the repo. `haren exec --clean` removes the worktree in either layout.
+
 ## 1.9.5
 
 ### Added

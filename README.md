@@ -610,6 +610,7 @@ models:
     launcher: tmux # optional: none (default) | tmux | herdr | orca
     effort: medium # optional: none | low | medium | high | xhigh | max (antigravity only)
     trustWorktree: false # optional, antigravity only, default false (see below)
+    worktreeDir: nested # optional: nested (default) | sibling
 ```
 
 To run Gemini on your Google AI Pro / Ultra quota, use `runner: antigravity`
@@ -621,6 +622,13 @@ To run Gemini on your Google AI Pro / Ultra quota, use `runner: antigravity`
 > folder) in `trustedWorkspaces` of agy (`~/.gemini/antigravity-cli/settings.json`).
 > agy can then take the main checkout as its workspace and edit it instead of the
 > worktree. haren reports such edits as a violation, but you must clean the checkout.
+
+By default the worktree is `<repo>/.haren-worktrees/<module>-<task>`, two levels
+deeper than the repo. When the repo uses relative paths to sibling repos (for
+example `path = "../other"` in `Cargo.toml`), set `worktreeDir: sibling`: the
+worktree is then `<repo-parent>/<repo>-wt-<module>-<task>`, at the same depth as
+the repo. Caution: haren then creates folders in the repo's parent folder;
+`haren exec --clean` removes them (in either layout).
 
 agy trusts exact paths only, not their subfolders, so each new worktree asks for
 trust. With `trustWorktree: true`, haren adds the exact worktree path to
