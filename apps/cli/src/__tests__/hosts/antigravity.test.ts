@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
-import { rm } from "fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
+import { tmpdir } from "os";
+import { join } from "path";
+import { agySettingsPath, trustAgyWorkspace } from "../../hosts/antigravity";
 import { getHost } from "../../hosts/registry";
 import { fixtureWorkspace } from "./fixture";
 
@@ -67,5 +70,54 @@ describe("antigravity host", () => {
     expect(spec.argv.slice(-4)).toEqual(["--model", "gemini-4-neon-medium", "--effort", "high"]);
     expect(spec.argv).not.toContain("--print");
     expect(spec.argv).not.toContain("-p");
+  });
+});
+
+describe("trustAgyWorkspace", () => {
+  let home: string;
+  beforeEach(async () => {
+    home = await mkdtemp(join(tmpdir(), "agy-home-"));
+  });
+  afterEach(async () => {
+    await rm(home, { recursive: true, force: true });
+  });
+  const read = async () => JSON.parse(await readFile(agySettingsPath(home), "utf8"));
+
+  it("adds the exact path, keeps other settings, and the undo removes only that path", async () => {
+    await mkdir(join(home, ".gemini", "antigravity-cli"), { recursive: true });
+    await writeFile(
+      agySettingsPath(home),
+      JSON.stringify({ theme: "dark", trustedWorkspaces: ["/a"] }),
+    );
+    const undo = await trustAgyWorkspace("/repo/.haren-worktrees/m-1", home);
+    expect(await read()).toEqual({
+      theme: "dark",
+      trustedWorkspaces: ["/a", "/repo/.haren-worktrees/m-1"],
+    });
+    // The user adds a path during the run: the undo keeps it.
+    const now = await read();
+    await writeFile(
+      agySettingsPath(home),
+      JSON.stringify({ ...now, trustedWorkspaces: [...now.trustedWorkspaces, "/b"] }),
+    );
+    await undo();
+    expect(await read()).toEqual({ theme: "dark", trustedWorkspaces: ["/a", "/b"] });
+  });
+
+  it("creates the file when missing, and leaves a path the user trusted before", async () => {
+    const undo = await trustAgyWorkspace("/w", home);
+    expect(await read()).toEqual({ trustedWorkspaces: ["/w"] });
+    const noop = await trustAgyWorkspace("/w", home);
+    await noop();
+    expect(await read()).toEqual({ trustedWorkspaces: ["/w"] });
+    await undo();
+    expect(await read()).toEqual({ trustedWorkspaces: [] });
+  });
+
+  it("refuses to touch a file it cannot parse", async () => {
+    await mkdir(join(home, ".gemini", "antigravity-cli"), { recursive: true });
+    await writeFile(agySettingsPath(home), "{oops");
+    await expect(trustAgyWorkspace("/w", home)).rejects.toThrow("cannot parse");
+    expect(await readFile(agySettingsPath(home), "utf8")).toBe("{oops");
   });
 });

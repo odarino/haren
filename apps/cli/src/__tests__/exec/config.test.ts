@@ -35,10 +35,23 @@ describe("readExecutorConfig", () => {
     );
   });
 
+  it("reads trustWorktree and rejects bad values or runners without support", () => {
+    expect(
+      readExecutorConfig(m({ runner: "antigravity", trustWorktree: true })).trustWorktree,
+    ).toBe(true);
+    expect(err(() => readExecutorConfig(m({ runner: "antigravity", trustWorktree: "yes" })))).toBe(
+      "manifest models.executor.trustWorktree must be true or false",
+    );
+    expect(err(() => readExecutorConfig(m({ runner: "claude-code", trustWorktree: true })))).toBe(
+      "manifest models.executor.trustWorktree is not supported by runner claude-code",
+    );
+  });
+
   it("applies defaults", () => {
     expect(readExecutorConfig(m({ runner: "claude-code" }))).toEqual({
       runner: "claude-code",
       model: undefined,
+      trustWorktree: false,
       env: {},
       maxRetries: 2,
       timeoutMinutes: 30,

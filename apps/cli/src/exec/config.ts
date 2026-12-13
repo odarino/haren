@@ -12,6 +12,8 @@ export interface ExecutorConfig {
   model?: string;
   /** Passed to runners that have an effort flag (antigravity). */
   effort?: string;
+  /** Opt-in: add the exact worktree path to the runner's trust list for the run. */
+  trustWorktree: boolean;
   env: Record<string, string>;
   maxRetries: number;
   timeoutMinutes: number;
@@ -70,6 +72,17 @@ export function readExecutorConfig(
     throw new Error(`manifest models.executor.effort must be one of: ${EFFORTS.join(", ")}`);
   }
 
+  if (
+    e.trustWorktree !== undefined &&
+    e.trustWorktree !== null &&
+    typeof e.trustWorktree !== "boolean"
+  ) {
+    throw new Error("manifest models.executor.trustWorktree must be true or false");
+  }
+  if (e.trustWorktree === true && !host.trustWorkspace) {
+    throw new Error(`manifest models.executor.trustWorktree is not supported by runner ${host.id}`);
+  }
+
   const env: Record<string, string> = {};
   if (e.env !== undefined && e.env !== null) {
     if (typeof e.env !== "object" || Array.isArray(e.env)) {
@@ -97,6 +110,7 @@ export function readExecutorConfig(
     runner: host.id,
     model: typeof e.model === "string" && e.model ? e.model : undefined,
     effort: typeof e.effort === "string" ? e.effort : undefined,
+    trustWorktree: e.trustWorktree === true,
     env,
     maxRetries: intInRange(e.maxRetries, 2, 0, 5, "maxRetries"),
     timeoutMinutes: intInRange(e.timeoutMinutes, 30, 1, 240, "timeoutMinutes"),
