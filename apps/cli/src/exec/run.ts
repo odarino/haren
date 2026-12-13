@@ -236,9 +236,9 @@ async function prepareRun(opts: RunExecOptions, ctx: TaskContext, config: Execut
   const run = await nextRun(dir);
   checkRunAllowed({ run, retry: opts.retry === true, maxRetries: config.maxRetries });
   // A new worktree starts from the base commit: uncommitted base work would be missing.
-  const exists = existsSync(worktreePath(ctx.repo, opts.module, opts.task));
+  const exists = existsSync(worktreePath(ctx.repo, opts.module, opts.task, config.worktreeDir));
   if (run === 1 || !exists) await assertClean(ctx.repo, harenDirInRepo(ctx.repo, opts.harenDir));
-  const wt = await ensureWorktree(ctx.repo, opts.module, opts.task, base);
+  const wt = await ensureWorktree(ctx.repo, opts.module, opts.task, base, config.worktreeDir);
   return { base, dir, run, wt };
 }
 

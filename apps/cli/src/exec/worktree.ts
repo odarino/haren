@@ -1,11 +1,26 @@
 import { existsSync, realpathSync } from "fs";
 import { appendFile, mkdir, readFile } from "fs/promises";
-import { join, resolve } from "path";
+import { basename, dirname, join, resolve } from "path";
 import { runGit } from "../workspace/git";
 
 export const WORKTREE_DIR = ".haren-worktrees";
 
-export function worktreePath(repo: string, module: string, n: number): string {
+export const WORKTREE_LAYOUTS = ["nested", "sibling"] as const;
+export type WorktreeLayout = (typeof WORKTREE_LAYOUTS)[number];
+
+/**
+ * nested: `<repo>/.haren-worktrees/<module>-<n>`.
+ * sibling: `<repo-parent>/<repo>-wt-<module>-<n>`, at the same depth as the repo, so
+ * relative paths to sibling repos (`../other`) resolve the same as in the repo.
+ */
+export function worktreePath(
+  repo: string,
+  module: string,
+  n: number,
+  layout: WorktreeLayout = "nested",
+): string {
+  if (layout === "sibling")
+    return join(dirname(resolve(repo)), `${basename(resolve(repo))}-wt-${module}-${n}`);
   return join(repo, WORKTREE_DIR, `${module}-${n}`);
 }
 
@@ -91,8 +106,9 @@ export async function ensureWorktree(
   module: string,
   n: number,
   base: string,
+  layout: WorktreeLayout = "nested",
 ): Promise<{ path: string; branch: string; created: boolean }> {
-  const path = worktreePath(repo, module, n);
+  const path = worktreePath(repo, module, n, layout);
   const branch = execBranch(module, n);
   await ensureExclude(repo);
   if (existsSync(path) && (await isRegisteredWorktree(repo, path))) {
@@ -137,11 +153,14 @@ export async function diffInfo(
   };
 }
 
+/** Removes the worktree in either layout, so a change of `worktreeDir` leaves nothing behind. */
 export async function removeWorktree(repo: string, module: string, n: number): Promise<void> {
-  const path = worktreePath(repo, module, n);
   const branch = execBranch(module, n);
-  if (existsSync(path) || (await isRegisteredWorktree(repo, path))) {
-    await git(["worktree", "remove", "--force", path], repo);
+  for (const layout of WORKTREE_LAYOUTS) {
+    const path = worktreePath(repo, module, n, layout);
+    if (existsSync(path) || (await isRegisteredWorktree(repo, path))) {
+      await git(["worktree", "remove", "--force", path], repo);
+    }
   }
   await git(["worktree", "prune"], repo);
   if (await branchExists(repo, branch)) {

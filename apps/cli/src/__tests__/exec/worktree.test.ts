@@ -41,6 +41,7 @@ afterEach(async () => {
 describe("names", () => {
   test("path and branch", () => {
     expect(worktreePath("/r", "m", 2)).toBe("/r/.haren-worktrees/m-2");
+    expect(worktreePath("/p/r", "m", 2, "sibling")).toBe("/p/r-wt-m-2");
     expect(execBranch("m", 2)).toBe("exec/m/2");
   });
 });
@@ -156,6 +157,16 @@ describe("commitAll and diffInfo", () => {
       }
       await rm(home, { recursive: true, force: true });
     }
+  });
+});
+
+describe("sibling layout", () => {
+  test("creates the worktree next to the repo, and removeWorktree finds it", async () => {
+    const wt = await ensureWorktree(repo, "m", 1, "main", "sibling");
+    expect(wt.path).toBe(worktreePath(repo, "m", 1, "sibling"));
+    expect(existsSync(join(wt.path, ".git"))).toBe(true);
+    await removeWorktree(repo, "m", 1);
+    expect(existsSync(wt.path)).toBe(false);
   });
 });
 
