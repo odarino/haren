@@ -226,6 +226,53 @@ describe("runExec with a launcher", () => {
     expect(calls).toEqual([`trust ${realpathSync(worktreePath(ws.repo, "m", 1))} /h`, "undo"]);
   });
 
+  test("a quota stop reruns with the next fallback model and does not use a retry", async () => {
+    await writeFile(
+      join(ws.harenDir, "manifest.yaml"),
+      (await readFile(join(ws.harenDir, "manifest.yaml"), "utf8")).replace(
+        "    maxRetries: 2\n",
+        "    maxRetries: 0\n    fallbackModels: [fake-2]\n",
+      ),
+    );
+    const base = fakeHost(() => mode);
+    const host = {
+      ...base,
+      execQuota: {
+        pattern: /^E\d{4} .*agent executor error: .*HTTP 429.*$/m,
+        resets: /Resets in ([0-9hms]+)/,
+      },
+      exec: (i: Parameters<NonNullable<typeof base.exec>>[0]) => {
+        mode = i.model === "fake-2" ? "pass" : "quota";
+        return base.exec!(i);
+      },
+    };
+    const { result } = await runExec(
+      opts({ resolveHost: (id) => (id === "fake" ? host : undefined), quotaPollMs: 100 }),
+    );
+    expect(result).toMatchObject({ run: 2, model: "fake-2", pass: true });
+    const first = JSON.parse(
+      await readFile(join(execDir(ws.harenDir, "m", 1), "result-1.json"), "utf8"),
+    );
+    expect(first.model).toBe("fake-1");
+    expect(first.quotaExhausted.resets).toBe("1h44m54s");
+    expect(first.timedOut).toBe(false);
+    expect(first.pass).toBe(false);
+  });
+
+  test("a quota stop with no fallback left ends the run", async () => {
+    mode = "quota";
+    const host = {
+      ...fakeHost(() => mode),
+      execQuota: { pattern: /agent executor error: .*HTTP 429/ },
+    };
+    const { result } = await runExec(
+      opts({ resolveHost: (id) => (id === "fake" ? host : undefined), quotaPollMs: 100 }),
+    );
+    expect(result.run).toBe(1);
+    expect(result.quotaExhausted?.line).toContain("HTTP 429");
+    expect(result.tests.exitCode).toBeNull();
+  });
+
   test("a runner failure line in the log fails the run even with exit 0", async () => {
     const host = { ...fakeHost(() => mode), execFailure: [/^fake-runner mode=pass$/m] };
     const { result } = await runExec(

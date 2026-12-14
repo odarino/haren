@@ -329,6 +329,8 @@ export interface RunInLauncherOptions {
   shell?: string;
   /** TUI mode: see RunScriptInput.doneFile. */
   doneFile?: string;
+  /** Stops the session; the result says `aborted`. */
+  signal?: AbortSignal;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -383,6 +385,10 @@ export async function runInLauncher(o: RunInLauncherOptions): Promise<SpawnResul
       if (existsSync(exitPath)) {
         const code = Number.parseInt((await readFile(exitPath, "utf-8")).trim(), 10);
         return { exitCode: Number.isNaN(code) ? null : code, timedOut: false };
+      }
+      if (o.signal?.aborted) {
+        await o.driver.stop(o.name, handle);
+        return { exitCode: null, timedOut: false, aborted: true };
       }
       await sleep(o.pollMs ?? 500);
     }

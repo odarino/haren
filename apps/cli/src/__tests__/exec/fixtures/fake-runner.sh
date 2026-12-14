@@ -21,6 +21,11 @@ case "$mode" in
     # Edits the main checkout (the worktree is <repo>/.haren-worktrees/<name>).
     mkdir -p ../../src && echo done > ../../src/done.txt
     ;;
+  quota)
+    # The runner hits its usage quota and hangs, like agy.
+    echo "E1213 22:47:44.264366     746 errorreport.go:287] agent executor error: generating and executing: transport error (ResourceExhausted, HTTP 429): Individual quota reached. Resets in 1h44m54s.: RESOURCE_EXHAUSTED"
+    sleep 30
+    ;;
   sleep)
     sleep 30
     ;;

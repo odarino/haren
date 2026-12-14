@@ -1,5 +1,6 @@
 import { existsSync, realpathSync } from "node:fs";
 import { mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { getHost } from "../hosts/registry";
 import { type HostAdapter, toExecSpec } from "../hosts/types";
@@ -24,7 +25,14 @@ import {
   type Sh,
   sessionName,
 } from "./launcher";
-import { type ExecResult, checkRunAllowed, isPass, nextRun, writeResult } from "./runs";
+import {
+  type ExecResult,
+  checkRunAllowed,
+  isPass,
+  nextRun,
+  quotaRunCount,
+  writeResult,
+} from "./runs";
 import { resolvePosixShell } from "./shell";
 import { runWithTimeout } from "./spawn";
 import { type PlanTask, findTask, resolveTaskRepo } from "./task";
@@ -66,6 +74,10 @@ export interface RunExecOptions extends ExecTarget {
   /** Test override for the timeout (timeoutMinutes cannot go below 1). */
   timeoutMs?: number;
   killGraceMs?: number;
+  /** Set by haren when it reruns after a quota stop: the model to use instead. */
+  quotaModel?: string;
+  /** Test override: how often the quota watch reads the logs. */
+  quotaPollMs?: number;
 }
 
 const RUN_STATUSES = ["planned", "implementing"];
@@ -205,7 +217,7 @@ async function writeBrief(
 
 async function emit(
   opts: RunExecOptions,
-  type: "exec.started" | "exec.finished",
+  type: "exec.started" | "exec.finished" | "exec.quota",
   data: Record<string, unknown>,
 ): Promise<void> {
   const dir = join(opts.harenDir, "events");
@@ -234,7 +246,13 @@ async function prepareRun(opts: RunExecOptions, ctx: TaskContext, config: Execut
   const base = await baseBranch(ctx.repo);
   const dir = execDir(opts.harenDir, opts.module, opts.task);
   const run = await nextRun(dir);
-  checkRunAllowed({ run, retry: opts.retry === true, maxRetries: config.maxRetries });
+  // Runs that stopped on a quota do not count; a quota rerun needs no --retry.
+  const counted = run - (await quotaRunCount(dir));
+  checkRunAllowed({
+    run: counted,
+    retry: opts.retry === true || (opts.quotaModel !== undefined && counted > 1),
+    maxRetries: config.maxRetries,
+  });
   // A new worktree starts from the base commit: uncommitted base work would be missing.
   const exists = existsSync(worktreePath(ctx.repo, opts.module, opts.task, config.worktreeDir));
   if (run === 1 || !exists) await assertClean(ctx.repo, harenDirInRepo(ctx.repo, opts.harenDir));
@@ -265,6 +283,60 @@ function checkRunnerOnPath(host: HostAdapter, config: ExecutorConfig, t: ExecTar
   }
 }
 
+type QuotaHit = { line: string; resets?: string };
+
+/** Reads the run log and the runner's own new log files until it finds a quota line. */
+function watchQuota(
+  host: HostAdapter,
+  logPath: string,
+  home: string,
+  since: number,
+  pollMs: number,
+): { stop: () => void; signal: AbortSignal; hit: () => QuotaHit | undefined } {
+  const ctl = new AbortController();
+  let found: QuotaHit | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+  const q = host.execQuota;
+  const check = async (): Promise<void> => {
+    if (!q) return;
+    const files = [logPath];
+    const dir = q.logDir?.(home);
+    if (dir && existsSync(dir)) {
+      for (const n of await readdir(dir)) {
+        const f = join(dir, n);
+        try {
+          if ((await stat(f)).mtimeMs >= since) files.push(f);
+        } catch {}
+      }
+    }
+    for (const f of files) {
+      if (!existsSync(f)) continue;
+      const m = q.pattern.exec(await readFile(f, "utf-8"));
+      if (m) {
+        const line = m[0].trim();
+        const resets = q.resets?.exec(line)?.[1];
+        found = resets ? { line, resets } : { line };
+        ctl.abort();
+        return;
+      }
+    }
+  };
+  const loop = async () => {
+    await check().catch(() => {});
+    if (!found && !stopped) timer = setTimeout(loop, pollMs);
+  };
+  if (q) timer = setTimeout(loop, pollMs);
+  return {
+    stop: () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+    },
+    signal: ctl.signal,
+    hit: () => found,
+  };
+}
+
 async function findRunnerError(host: HostAdapter, logPath: string): Promise<string | undefined> {
   if (!host.execFailure?.length) return undefined;
   const log = Bun.file(logPath);
@@ -288,6 +360,7 @@ export async function runExec(
   const env = resolveEnv(config.env, opts.processEnv ?? process.env);
   const driver = launcherFor(config, opts);
   const shell = opts.shell ?? resolvePosixShell();
+  const model = opts.quotaModel ?? config.model;
   checkRunnerOnPath(host, config, opts);
 
   const { base, dir, run, wt } = await prepareRun(opts, ctx, config);
@@ -298,13 +371,13 @@ export async function runExec(
   const spec = host.exec({
     prompt: brief,
     cwd: wt.path,
-    model: config.model,
+    model,
     effort: config.effort,
     env,
     ...(interactive ? { interactive } : {}),
   });
   const { argv, stdin, tty } = toExecSpec(spec);
-  await emit(opts, "exec.started", { run, runner: config.runner, model: config.model ?? null });
+  await emit(opts, "exec.started", { run, runner: config.runner, model: model ?? null });
 
   const logPath = join(dir, `run-${run}.log`);
   const timeoutMs = opts.timeoutMs ?? config.timeoutMinutes * 60_000;
@@ -317,6 +390,14 @@ export async function runExec(
     config.trustWorktree && host.trustWorkspace
       ? await host.trustWorkspace(wt.path, opts.home)
       : undefined;
+  // Files older than the run start (2 s for coarse mtimes) are from earlier runs.
+  const quota = watchQuota(
+    host,
+    logPath,
+    opts.home ?? homedir(),
+    Date.now() - 2000,
+    opts.quotaPollMs ?? 5000,
+  );
   let exec: Awaited<ReturnType<typeof runWithTimeout>>;
   try {
     exec = driver
@@ -335,11 +416,14 @@ export async function runExec(
           logPath,
           timeoutMs,
           shell,
+          signal: quota.signal,
         })
-      : await runWithTimeout(argv, { ...spawnOpts, stdin });
+      : await runWithTimeout(argv, { ...spawnOpts, stdin, signal: quota.signal });
   } finally {
+    quota.stop();
     await untrust?.();
   }
+  const quotaHit = quota.hit();
   const runnerError = await findRunnerError(host, logPath);
   const harenChanged = diffSnapshot(before, await harenSnapshot(opts.harenDir));
   const baseAfter = await baseStatus(ctx.repo, harenRel);
@@ -348,7 +432,10 @@ export async function runExec(
   const test = ctx.task.test ?? "";
   // The test command gets no executor env and not the variables it reads, so tests never see the secrets.
   const unsetEnv = referencedVars(config.env);
-  const tests = await runWithTimeout([shell, "-c", test], { ...spawnOpts, env: {}, unsetEnv });
+  // After a quota stop the work is unfinished: the next model goes on in the same worktree.
+  const tests = quotaHit
+    ? { exitCode: null }
+    : await runWithTimeout([shell, "-c", test], { ...spawnOpts, env: {}, unsetEnv });
 
   const diff = await diffInfo(ctx.repo, base, wt.branch);
   const violations = [
@@ -363,9 +450,10 @@ export async function runExec(
   const partial: Omit<ExecResult, "pass"> = {
     run,
     runner: config.runner,
-    ...(config.model ? { model: config.model } : {}),
+    ...(model ? { model } : {}),
     exitCode: exec.exitCode,
     ...(runnerError ? { runnerError } : {}),
+    ...(quotaHit ? { quotaExhausted: quotaHit } : {}),
     timedOut: exec.timedOut,
     tests: { command: test, exitCode: tests.exitCode },
     violations,
@@ -385,6 +473,14 @@ export async function runExec(
     pass: result.pass,
     timedOut: result.timedOut,
   });
+  if (quotaHit) {
+    const chain = [config.model, ...config.fallbackModels];
+    const next = chain[chain.indexOf(model) + 1];
+    await emit(opts, "exec.quota", { run, model: model ?? null, next: next ?? null });
+    if (next !== undefined) {
+      return runExec({ ...opts, quotaModel: next, feedbackPath: undefined });
+    }
+  }
   return { result, resultPath };
 }
 

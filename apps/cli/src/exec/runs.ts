@@ -18,6 +18,8 @@ export interface ExecResult {
   retriesLeft: number;
   /** A log line that shows the runner did no work although it exited 0. */
   runnerError?: string;
+  /** The runner stopped on a usage quota; haren stopped the run. */
+  quotaExhausted?: { line: string; resets?: string };
   pass: boolean;
 }
 
@@ -29,6 +31,7 @@ export function isPass(r: Omit<ExecResult, "pass"> | ExecResult): boolean {
   return (
     r.exitCode === 0 &&
     !r.runnerError &&
+    !r.quotaExhausted &&
     !r.timedOut &&
     r.tests.exitCode === 0 &&
     r.violations.length === 0
@@ -46,6 +49,16 @@ async function resultRuns(dir: string): Promise<number[]> {
     .map((n) => RESULT_RE.exec(n))
     .filter((m): m is RegExpExecArray => m !== null)
     .map((m) => Number(m[1]));
+}
+
+/** Runs stopped on a quota do not count against maxRetries. */
+export async function quotaRunCount(dir: string): Promise<number> {
+  let n = 0;
+  for (const run of await resultRuns(dir)) {
+    const r = (await Bun.file(join(dir, `result-${run}.json`)).json()) as ExecResult;
+    if (r.quotaExhausted) n++;
+  }
+  return n;
 }
 
 export async function nextRun(dir: string): Promise<number> {

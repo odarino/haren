@@ -58,6 +58,11 @@ export interface HostAdapter {
   execInstallHint?: string;
   /** Log lines that mean the run did not finish cleanly (the runner can still exit 0). */
   execFailure?: RegExp[];
+  /**
+   * How to see that the runner stopped on a usage quota. haren reads the run log and, when
+   * `logDir` is set, the runner's own log files written during the run.
+   */
+  execQuota?: { pattern: RegExp; resets?: RegExp; logDir?: (home: string) => string };
   /** exec() honors `interactive` (a TUI in launcher sessions). */
   interactive?: boolean;
   /**
