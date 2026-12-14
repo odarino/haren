@@ -1,4 +1,4 @@
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
@@ -247,7 +247,8 @@ async function prepareRun(opts: RunExecOptions, ctx: TaskContext, config: Execut
   const dir = execDir(opts.harenDir, opts.module, opts.task);
   const run = await nextRun(dir);
   // Runs that stopped on a quota do not count; a quota rerun needs no --retry.
-  const counted = run - (await quotaRunCount(dir));
+  const quotaRuns = await quotaRunCount(dir);
+  const counted = run - quotaRuns;
   checkRunAllowed({
     run: counted,
     retry: opts.retry === true || (opts.quotaModel !== undefined && counted > 1),
@@ -257,7 +258,7 @@ async function prepareRun(opts: RunExecOptions, ctx: TaskContext, config: Execut
   const exists = existsSync(worktreePath(ctx.repo, opts.module, opts.task, config.worktreeDir));
   if (run === 1 || !exists) await assertClean(ctx.repo, harenDirInRepo(ctx.repo, opts.harenDir));
   const wt = await ensureWorktree(ctx.repo, opts.module, opts.task, base, config.worktreeDir);
-  return { base, dir, run, wt };
+  return { base, dir, run, wt, quotaRuns };
 }
 
 /** The launcher driver, or undefined for `none`. Fails when the tool is not on PATH. */
@@ -285,12 +286,30 @@ function checkRunnerOnPath(host: HostAdapter, config: ExecutorConfig, t: ExecTar
 
 type QuotaHit = { line: string; resets?: string };
 
-/** Reads the run log and the runner's own new log files until it finds a quota line. */
+/** Size of each file in the runner's log folder now: the watch reads only what comes after. */
+function logOffsets(host: HostAdapter, logPath: string, home: string): Map<string, number> {
+  const sizes = new Map<string, number>();
+  const dir = host.execQuota?.logDir?.(home);
+  const files = [logPath];
+  if (dir && existsSync(dir)) for (const n of readdirSync(dir)) files.push(join(dir, n));
+  for (const f of files) {
+    try {
+      sizes.set(f, statSync(f).size);
+    } catch {}
+  }
+  return sizes;
+}
+
+/**
+ * Reads what the run log and the runner's own log files got after the run started, until
+ * it finds a quota line. Old text stays out: an earlier run's quota line (an agy log file
+ * that is still written to, or the shared cli.log) must not stop this run.
+ */
 function watchQuota(
   host: HostAdapter,
   logPath: string,
   home: string,
-  since: number,
+  offsets: Map<string, number>,
   pollMs: number,
 ): { stop: () => void; signal: AbortSignal; hit: () => QuotaHit | undefined } {
   const ctl = new AbortController();
@@ -302,17 +321,14 @@ function watchQuota(
     if (!q) return;
     const files = [logPath];
     const dir = q.logDir?.(home);
-    if (dir && existsSync(dir)) {
-      for (const n of await readdir(dir)) {
-        const f = join(dir, n);
-        try {
-          if ((await stat(f)).mtimeMs >= since) files.push(f);
-        } catch {}
-      }
-    }
+    if (dir && existsSync(dir)) for (const n of await readdir(dir)) files.push(join(dir, n));
     for (const f of files) {
       if (!existsSync(f)) continue;
-      const m = q.pattern.exec(await readFile(f, "utf-8"));
+      const m = q.pattern.exec(
+        await Bun.file(f)
+          .slice(offsets.get(f) ?? 0)
+          .text(),
+      );
       if (m) {
         const line = m[0].trim();
         const resets = q.resets?.exec(line)?.[1];
@@ -363,7 +379,7 @@ export async function runExec(
   const model = opts.quotaModel ?? config.model;
   checkRunnerOnPath(host, config, opts);
 
-  const { base, dir, run, wt } = await prepareRun(opts, ctx, config);
+  const { base, dir, run, wt, quotaRuns } = await prepareRun(opts, ctx, config);
   const brief = await writeBrief(opts, ctx, dir, run);
   const briefPath = join(dir, `brief-${run}.md`);
   const doneFile = join(dir, `run-${run}.done`);
@@ -390,12 +406,12 @@ export async function runExec(
     config.trustWorktree && host.trustWorkspace
       ? await host.trustWorkspace(wt.path, opts.home)
       : undefined;
-  // Files older than the run start (2 s for coarse mtimes) are from earlier runs.
+  const home = opts.home ?? homedir();
   const quota = watchQuota(
     host,
     logPath,
-    opts.home ?? homedir(),
-    Date.now() - 2000,
+    home,
+    logOffsets(host, logPath, home),
     opts.quotaPollMs ?? 5000,
   );
   let exec: Awaited<ReturnType<typeof runWithTimeout>>;
@@ -463,7 +479,8 @@ export async function runExec(
     worktree: relative(ctx.repo, wt.path),
     commit,
     log: relative(opts.harenDir, logPath),
-    retriesLeft: Math.max(0, 1 + config.maxRetries - run),
+    // Quota runs (earlier ones and this one) do not use a retry.
+    retriesLeft: Math.max(0, 1 + config.maxRetries - (run - quotaRuns - (quotaHit ? 1 : 0))),
   };
   const result: ExecResult = { ...partial, pass: isPass(partial) };
   const resultPath = await writeResult(dir, result);

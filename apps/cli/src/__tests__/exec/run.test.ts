@@ -234,10 +234,18 @@ describe("runExec with a launcher", () => {
         "    maxRetries: 0\n    fallbackModels: [fake-2]\n",
       ),
     );
+    // A runner log folder with an old quota line, as left by an earlier run: it must not count.
+    const logDir = join(ws.repo, "agy-log");
+    await mkdir(logDir, { recursive: true });
+    await writeFile(
+      join(logDir, "cli.log"),
+      "E1213 00:00:00.000000 1 errorreport.go:287] agent executor error: x (ResourceExhausted, HTTP 429): old\n",
+    );
     const base = fakeHost(() => mode);
     const host = {
       ...base,
       execQuota: {
+        logDir: () => logDir,
         pattern: /^E\d{4} .*agent executor error: .*HTTP 429.*$/m,
         resets: /Resets in ([0-9hms]+)/,
       },
@@ -257,6 +265,9 @@ describe("runExec with a launcher", () => {
     expect(first.quotaExhausted.resets).toBe("1h44m54s");
     expect(first.timedOut).toBe(false);
     expect(first.pass).toBe(false);
+    // Quota runs do not use a retry: maxRetries 0 still leaves the fallback run its attempt.
+    expect(first.retriesLeft).toBe(1);
+    expect(result.retriesLeft).toBe(0);
   });
 
   test("a quota stop with no fallback left ends the run", async () => {

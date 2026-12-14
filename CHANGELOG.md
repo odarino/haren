@@ -2,6 +2,13 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## 1.9.9
+
+### Fixed
+
+- **Quota watch read old log text**: the fallback run was stopped after a few seconds with the previous run's quota line, because the watch read whole agy log files changed since the run started (the earlier run's file and the shared `cli.log` were still written to). haren now notes the size of each log file at the start of the run and reads only text added after that.
+- **Quota runs used retries**: `retriesLeft` counted runs stopped on a quota. It now leaves them out, as the run limit check already did.
+
 ## 1.9.8
 
 ### Fixed
