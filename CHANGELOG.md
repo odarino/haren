@@ -2,6 +2,16 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## 1.9.7
+
+### Added
+
+- **Quota stop and `models.executor.fallbackModels`**: agy logs `agent executor error: ... ResourceExhausted, HTTP 429` when the model quota runs out and then hangs until the timeout. haren now watches the run log and agy's own log files, stops the run at once and records `quotaExhausted` (the line and the reset time) with `pass: false` and no test run. With `fallbackModels` set, haren starts the next run with the next model in the same worktree. Quota runs do not count against `maxRetries`. The harmless 429 that agy logs on a startup side call does not match.
+
+### Fixed
+
+- **`--effort` with an effort model id**: agy model ids such as `gemini-4-neon-medium` hold the effort, and agy logged "--effort is not supported for model". haren now passes `--effort` only when the model id has no effort suffix.
+
 ## 1.9.6
 
 ### Added

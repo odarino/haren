@@ -62,6 +62,12 @@ export async function trustAgyWorkspace(path: string, home?: string): Promise<()
   };
 }
 
+const EFFORT_SUFFIX = /-(?:none|low|medium|high|xhigh|max)$/;
+
+export function modelHasEffort(model?: string): boolean {
+  return !!model && EFFORT_SUFFIX.test(model);
+}
+
 export const antigravity: HostAdapter = {
   id: "antigravity",
   label: "Antigravity CLI",
@@ -85,7 +91,8 @@ export const antigravity: HostAdapter = {
       "agy",
       ...AGY_FLAGS,
       ...(model ? ["--model", model] : []),
-      ...(effort ? ["--effort", effort] : []),
+      // A model id can hold the effort (gemini-4-neon-medium): agy then rejects --effort.
+      ...(effort && !modelHasEffort(model) ? ["--effort", effort] : []),
     ];
     if (!interactive) return { argv, stdin: prompt };
     // In a launcher session: the TUI shows the work live. It does not exit after the turn,
@@ -101,6 +108,12 @@ export const antigravity: HostAdapter = {
   },
   execFailure: [/^.*no output produced.*$/m, /^.*waiting for \d+ background task.*$/m],
   interactive: true,
+  // The agent loop error, not the startup side call that also logs a 429 and is harmless.
+  execQuota: {
+    pattern: /^E\d{4} .*agent executor error: .*ResourceExhausted, HTTP 429.*$/m,
+    resets: /Resets in ([0-9hms]+)/,
+    logDir: (home) => join(home, ".gemini", "antigravity-cli", "log"),
+  },
   trustWorkspace: trustAgyWorkspace,
   execInstallHint:
     "install the Antigravity CLI; on Windows run `agy install` or add %LOCALAPPDATA%\\agy\\bin to PATH",

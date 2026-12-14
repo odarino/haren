@@ -56,10 +56,21 @@ describe("readExecutorConfig", () => {
     );
   });
 
+  it("reads fallbackModels and rejects a non-list", () => {
+    expect(
+      readExecutorConfig(m({ runner: "antigravity", fallbackModels: ["claude-sonnet-5-5-medium"] }))
+        .fallbackModels,
+    ).toEqual(["claude-sonnet-5-5-medium"]);
+    expect(err(() => readExecutorConfig(m({ runner: "antigravity", fallbackModels: "x" })))).toBe(
+      "manifest models.executor.fallbackModels must be a list of model names",
+    );
+  });
+
   it("applies defaults", () => {
     expect(readExecutorConfig(m({ runner: "claude-code" }))).toEqual({
       runner: "claude-code",
       model: undefined,
+      fallbackModels: [],
       trustWorktree: false,
       worktreeDir: "nested",
       env: {},

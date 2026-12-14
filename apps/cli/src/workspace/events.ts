@@ -27,6 +27,7 @@ export const EVENT_TYPES = [
   "ui-mode",
   "exec.started",
   "exec.finished",
+  "exec.quota",
 ] as const;
 
 /** Event types that skills write with `haren track event <type>`. Any other type is also accepted. */

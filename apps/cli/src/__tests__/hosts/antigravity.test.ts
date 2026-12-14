@@ -64,12 +64,34 @@ describe("antigravity host", () => {
     const spec = getHost("antigravity")!.exec!({
       prompt: "p",
       cwd: "/w",
+      model: "gemini-4-neon",
+      effort: "high",
+    }) as { argv: string[] };
+    expect(spec.argv.slice(-4)).toEqual(["--model", "gemini-4-neon", "--effort", "high"]);
+    expect(spec.argv).not.toContain("--print");
+    expect(spec.argv).not.toContain("-p");
+  });
+
+  it("drops --effort when the model id holds the effort (agy rejects both)", () => {
+    const spec = getHost("antigravity")!.exec!({
+      prompt: "p",
+      cwd: "/w",
       model: "gemini-4-neon-medium",
       effort: "high",
     }) as { argv: string[] };
-    expect(spec.argv.slice(-4)).toEqual(["--model", "gemini-4-neon-medium", "--effort", "high"]);
-    expect(spec.argv).not.toContain("--print");
-    expect(spec.argv).not.toContain("-p");
+    expect(spec.argv.slice(-2)).toEqual(["--model", "gemini-4-neon-medium"]);
+    expect(spec.argv).not.toContain("--effort");
+  });
+
+  it("matches the agent loop quota error, not the startup side-call 429", () => {
+    const q = getHost("antigravity")!.execQuota!;
+    const hit =
+      "E1213 22:47:44.264366     746 errorreport.go:287] agent executor error: generating and executing: transport error (ResourceExhausted, HTTP 429): Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 1h44m54s.: RESOURCE_EXHAUSTED (code 429";
+    const side =
+      'I1213 00:28:59.178875 1 x.go:1] Failed to make code assist backend request (https://x/v1internal:writeTrajectoryAcls): { "error": { "code": 429, "message": "Resource has been exhausted (e.g. check quota).", "status": "RESOURCE_EXHAUSTED" } }';
+    expect(q.pattern.test(hit)).toBe(true);
+    expect(q.pattern.test(side)).toBe(false);
+    expect(q.resets!.exec(hit)?.[1]).toBe("1h44m54s");
   });
 });
 

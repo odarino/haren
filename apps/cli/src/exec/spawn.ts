@@ -5,6 +5,8 @@ import { dirname } from "node:path";
 export interface SpawnResult {
   exitCode: number | null;
   timedOut: boolean;
+  /** Stopped through `signal` (for example a quota error in the runner's log). */
+  aborted?: boolean;
   error?: string;
 }
 
@@ -19,6 +21,8 @@ export interface RunWithTimeoutOptions {
   unsetEnv?: string[];
   /** Written to the child's stdin, then stdin is closed. Without it, stdin is ignored. */
   stdin?: string;
+  /** Stops the process group like a timeout, but the result says `aborted`. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -45,6 +49,7 @@ export function runWithTimeout(argv: string[], opts: RunWithTimeoutOptions): Pro
 
   return new Promise<SpawnResult>((resolve) => {
     let timedOut = false;
+    let aborted = false;
     let error: string | undefined;
     let settled = false;
     let termTimer: ReturnType<typeof setTimeout> | undefined;
@@ -55,10 +60,11 @@ export function runWithTimeout(argv: string[], opts: RunWithTimeoutOptions): Pro
       if (settled) return;
       settled = true;
       // The leader can exit on SIGTERM while a child ignores it: kill the rest of the group now.
-      if (timedOut && child?.pid !== undefined) killGroup(child.pid, "SIGKILL");
+      if ((timedOut || aborted) && child?.pid !== undefined) killGroup(child.pid, "SIGKILL");
       if (termTimer) clearTimeout(termTimer);
       if (killTimer) clearTimeout(killTimer);
       const result: SpawnResult = { exitCode, timedOut };
+      if (aborted) result.aborted = true;
       if (error !== undefined) result.error = error;
       log.end(() => resolve(result));
     };
@@ -98,15 +104,20 @@ export function runWithTimeout(argv: string[], opts: RunWithTimeoutOptions): Pro
       child.stdin.end(opts.stdin);
     }
 
-    termTimer = setTimeout(() => {
+    const stop = (why: "timeout" | "abort") => {
       const pid = child.pid;
-      if (pid === undefined) return;
-      timedOut = true;
+      if (pid === undefined || settled || termTimer === undefined) return;
+      if (why === "timeout") timedOut = true;
+      else aborted = true;
+      clearTimeout(termTimer);
       // Always arm SIGKILL: SIGTERM can fail (EPERM) while the leader still runs.
       killGroup(pid, "SIGTERM");
       killTimer = setTimeout(() => {
         killGroup(pid, "SIGKILL");
       }, killGraceMs);
-    }, opts.timeoutMs);
+    };
+    termTimer = setTimeout(() => stop("timeout"), opts.timeoutMs);
+    if (opts.signal?.aborted) stop("abort");
+    else opts.signal?.addEventListener("abort", () => stop("abort"), { once: true });
   });
 }

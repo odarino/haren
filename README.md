@@ -611,6 +611,7 @@ models:
     effort: medium # optional: none | low | medium | high | xhigh | max (antigravity only)
     trustWorktree: false # optional, antigravity only, default false (see below)
     worktreeDir: nested # optional: nested (default) | sibling
+    fallbackModels: [claude-sonnet-5-5-medium] # optional: tried in order on a quota stop
 ```
 
 To run Gemini on your Google AI Pro / Ultra quota, use `runner: antigravity`
@@ -629,6 +630,15 @@ example `path = "../other"` in `Cargo.toml`), set `worktreeDir: sibling`: the
 worktree is then `<repo-parent>/<repo>-wt-<module>-<task>`, at the same depth as
 the repo. Caution: haren then creates folders in the repo's parent folder;
 `haren exec --clean` removes them (in either layout).
+
+When the runner stops on a usage quota (agy logs `agent executor error: ...
+ResourceExhausted, HTTP 429` and then waits), haren reads the run log and agy's
+own log files (`~/.gemini/antigravity-cli/log/`), stops the run and records
+`quotaExhausted` (with the reset time) in the result. It then starts the next run
+with the next model of `fallbackModels`, in the same worktree. Runs stopped on a
+quota do not count against `maxRetries`. With no model left, the run ends and
+`haren exec --retry` goes on later. agy model ids can hold the effort
+(`gemini-4-neon-medium`): haren then does not pass `--effort`.
 
 agy trusts exact paths only, not their subfolders, so each new worktree asks for
 trust. With `trustWorktree: true`, haren adds the exact worktree path to

@@ -13,6 +13,8 @@ export interface ExecutorConfig {
   model?: string;
   /** Passed to runners that have an effort flag (antigravity). */
   effort?: string;
+  /** Models tried in order when the runner stops on a usage quota. */
+  fallbackModels: string[];
   /** Opt-in: add the exact worktree path to the runner's trust list for the run. */
   trustWorktree: boolean;
   /** Where the worktree goes: nested (in the repo) or sibling (next to the repo). */
@@ -86,6 +88,11 @@ export function readExecutorConfig(
     throw new Error(`manifest models.executor.trustWorktree is not supported by runner ${host.id}`);
   }
 
+  const fallbackModels = e.fallbackModels ?? [];
+  if (!Array.isArray(fallbackModels) || fallbackModels.some((x) => typeof x !== "string" || !x)) {
+    throw new Error("manifest models.executor.fallbackModels must be a list of model names");
+  }
+
   const worktreeDir = e.worktreeDir ?? "nested";
   if (
     typeof worktreeDir !== "string" ||
@@ -123,6 +130,7 @@ export function readExecutorConfig(
     runner: host.id,
     model: typeof e.model === "string" && e.model ? e.model : undefined,
     effort: typeof e.effort === "string" ? e.effort : undefined,
+    fallbackModels: fallbackModels as string[],
     trustWorktree: e.trustWorktree === true,
     worktreeDir: worktreeDir as WorktreeLayout,
     env,
