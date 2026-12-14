@@ -187,6 +187,15 @@ function inside(path: string, root: string): boolean {
   return path === root || path.startsWith(root.endsWith(sep) ? root : root + sep);
 }
 
+// haren exec with worktreeDir: sibling puts the worktree at <repo-parent>/<repo>-wt-<module>-<task>.
+function insideRepo(path: string, root: string): boolean {
+  if (inside(path, root)) return true;
+  const prefix = join(dirname(root), basename(root) + "-wt-");
+  if (!path.startsWith(prefix)) return false;
+  const name = path.slice(prefix.length).split(sep)[0];
+  return !!name;
+}
+
 // apply_patch can touch several files: each target is checked, and allow()
 // moves on to the next target until the last one.
 class AllowNext extends Error {}
@@ -553,7 +562,7 @@ async function main(input: HookInput) {
   // Read-only repos (legacy source of truth) are blocked before any override check.
   if (target) {
     for (const repo of Object.values(await readRepos())) {
-      if (repo.readOnly && inside(target, realRoot(repo.path))) {
+      if (repo.readOnly && insideRepo(target, realRoot(repo.path))) {
         deny(READ_ONLY_MESSAGE);
       }
     }
@@ -604,7 +613,7 @@ async function main(input: HookInput) {
     if (repo.role === "e2e") roots.push(realRoot(repo.path));
   }
 
-  if (roots.some((root) => inside(target, root))) allow();
+  if (roots.some((root) => insideRepo(target, root))) allow();
 
   deny(
     "This file is outside the repos of the modules at 'planned' or later. Active modules: " +
