@@ -98,6 +98,14 @@ describe("brainstorm-gate hook (generated script)", () => {
     expect((await runGate("web/src/b.ts")).code).toBe(0);
   });
 
+  it("allows a sibling exec worktree of the module repo (<repo>-wt-<module>-<task>)", async () => {
+    await progress(planned(["web"]));
+    expect((await runGate(join(root, "web-wt-m-4", "src", "a.ts"))).code).toBe(0);
+    expect((await runGate(join(root, "api-wt-m-4", "src", "a.ts"))).code).toBe(2);
+    expect((await runGate(join(root, "web-wt-", "a.ts"))).code).toBe(2);
+    expect((await runGate(join(root, "webx-wt-m-4", "a.ts"))).code).toBe(2);
+  });
+
   it("blocks a file in another repo and names the active modules", async () => {
     await progress(planned(["web"]));
     const r = await runGate(join(root, "api", "a.ts"));
@@ -179,6 +187,10 @@ describe("readOnly repos", () => {
     const r = await runGate(join(root, "legacy_src", "a.xml"));
     expect(r.code).toBe(2);
     expect(r.err).toContain("read-only");
+  });
+  it("blocks a sibling worktree of a readOnly repo", async () => {
+    await progress(planned());
+    expect((await runGate(join(root, "legacy_src-wt-m-1", "a.xml"))).code).toBe(2);
   });
   it("keeps the block when the gate override is on", async () => {
     await progress({ ...planned(), gateOverride: { reason: "hotfix" } });

@@ -2,6 +2,12 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## 1.9.8
+
+### Fixed
+
+- **Brainstorm gate and sibling worktrees**: with `worktreeDir: sibling`, the gate refused edits in `<repo-parent>/<repo>-wt-<module>-<task>` because the folder is outside the repo. The gate now treats a `<repo>-wt-*` folder next to a repo as that repo: allowed for a module at `planned` or later, blocked for a `readOnly` repo. Run `haren upgrade` to get the new hook.
+
 ## 1.9.7
 
 ### Added

@@ -629,7 +629,8 @@ deeper than the repo. When the repo uses relative paths to sibling repos (for
 example `path = "../other"` in `Cargo.toml`), set `worktreeDir: sibling`: the
 worktree is then `<repo-parent>/<repo>-wt-<module>-<task>`, at the same depth as
 the repo. Caution: haren then creates folders in the repo's parent folder;
-`haren exec --clean` removes them (in either layout).
+`haren exec --clean` removes them (in either layout). The brainstorm gate treats a
+`<repo>-wt-*` folder as part of that repo.
 
 When the runner stops on a usage quota (agy logs `agent executor error: ...
 ResourceExhausted, HTTP 429` and then waits), haren reads the run log and agy's
