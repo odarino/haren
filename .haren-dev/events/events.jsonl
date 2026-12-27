@@ -232,3 +232,7 @@
 {"type":"commit","module":"exec-launcher","repo":"default","sha":"3b35f22","timestamp":"2026-12-09T16:31:28.206Z"}
 {"type":"module-status","module":"exec-launcher","from":"evaluating","to":"completed","phase":"evaluate","timestamp":"2026-12-09T16:31:28.222Z"}
 {"type":"commit","module":"exec-launcher","repo":"default","sha":"9bb095a","timestamp":"2026-12-09T16:34:16.570Z"}
+{"type":"gate-override","action":"on","reason":"User asked: fix Windows launcher, hook path, agy --print, agy PATH hint (bug report from another session)","until":"2026-12-12T16:16:55.858Z","timestamp":"2026-12-12T14:16:55.860Z"}
+{"type":"gate-override","action":"off","timestamp":"2026-12-12T14:24:33.439Z"}
+{"type":"gate-override","action":"on","reason":"User approved: make the Bash read-only check recognise sibling worktrees of readOnly repos","until":"2026-12-27T19:09:37.437Z","timestamp":"2026-12-27T17:09:37.439Z"}
+{"type":"gate-override","action":"off","timestamp":"2026-12-27T17:11:07.761Z"}
