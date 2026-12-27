@@ -2,6 +2,12 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## 1.9.10
+
+### Fixed
+
+- **Read-only repos, shell commands and sibling worktrees**: the gate blocked Edit and Write in a `<repo>-wt-*` folder next to a `readOnly` repo, but a shell command could still write there. The shell check now treats that folder as the read-only repo too. Run `haren upgrade` to get the new hook.
+
 ## 1.9.9
 
 ### Fixed

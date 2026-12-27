@@ -228,6 +228,30 @@ describe("readOnly repos and Bash", () => {
       expect((await runShell(cmd)).code).toBe(0);
     }
   });
+  it("denies writes into a sibling worktree of the legacy repo", async () => {
+    for (const cmd of [
+      "sed -i '' 's/a/b/' legacy_src-wt-m-1/x.xml",
+      "echo hi > legacy_src-wt-m-1/x",
+      `rm -rf ${join(root, "legacy_src-wt-m-1", "a")}`,
+      "cd legacy_src-wt-m-1 && npm install",
+      "git -C legacy_src-wt-m-1 commit -m x",
+    ]) {
+      const r = await runShell(cmd);
+      expect(r.code).toBe(2);
+      expect(r.err).toContain("read-only");
+    }
+  });
+  it("allows reads of a legacy sibling worktree and writes to look-alike folders", async () => {
+    for (const cmd of [
+      "cat legacy_src-wt-m-1/x",
+      "git -C legacy_src-wt-m-1 log --oneline",
+      "echo hi > legacy_srcx-wt-m-1/x",
+      "echo hi > legacy_src-wt-",
+      "echo hi > web-wt-m-4/x",
+    ]) {
+      expect((await runShell(cmd)).code).toBe(0);
+    }
+  });
   it("denies a redirect into the legacy repo even with the override on", async () => {
     await progress({ ...planned(["web"]), gateOverride: { reason: "hotfix" } });
     expect((await runShell("echo hi > legacy_src/x")).code).toBe(2);
