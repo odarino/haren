@@ -415,13 +415,13 @@ function parseShell(command: string): Segment[] {
 }
 
 // A token refers to a root only when it resolves (relative to cwd) into the root
-// and not into an excluded folder.
+// (or a sibling exec worktree of it) and not into an excluded folder.
 function makeRefersTo(roots: string[], exclude: string[] = []) {
   return (token: string, cwd: string): boolean => {
     if (!token || token.startsWith("-")) return false;
     const abs = realTarget(resolve(cwd, token));
     if (exclude.some((dir) => inside(abs, dir))) return false;
-    return roots.some((root) => inside(abs, root));
+    return roots.some((root) => insideRepo(abs, root));
   };
 }
 
