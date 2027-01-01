@@ -1,5 +1,5 @@
 haren:
-  version: "1.8.0"
+  version: "1.9.11"
 layout: monorepo
 project: haren
 mode: undecided

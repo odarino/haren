@@ -236,3 +236,5 @@
 {"type":"gate-override","action":"off","timestamp":"2026-12-12T14:24:33.439Z"}
 {"type":"gate-override","action":"on","reason":"User approved: make the Bash read-only check recognise sibling worktrees of readOnly repos","until":"2026-12-27T19:09:37.437Z","timestamp":"2026-12-27T17:09:37.439Z"}
 {"type":"gate-override","action":"off","timestamp":"2026-12-27T17:11:07.761Z"}
+{"type":"gate-override","action":"on","reason":"sync haren with upstream superpowers 7.1.0","until":"2027-01-01T17:40:31.179Z","timestamp":"2027-01-01T15:40:31.182Z"}
+{"type":"gate-override","action":"off","timestamp":"2027-01-01T15:42:56.360Z"}
