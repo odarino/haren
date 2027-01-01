@@ -2,6 +2,22 @@
 
 Each section lists what changed in one release. `haren upgrade` prints the sections between your old version and the new one.
 
+## 1.9.11
+
+Synced with superpowers 7.1.0 (was 6.2.0).
+
+### Added
+
+- **Companion, keyboard selection**: Tab to an option and press Enter or Space. Screen readers can tell which option is selected.
+
+### Fixed
+
+- **Companion, mockups in cards**: `.card-image` stacks its children from top to bottom, so a navigation bar does not push the content off the card.
+- **Implement skill with superpowers 7**: subagent-driven-development 7 decides plan conflicts itself. The skill now says to mark the feature as blocked and ask the user, to copy rulings and deferred findings to the session log, and not to run finishing-a-development-branch.
+- **Explore mode with superpowers 7**: brainstorming always writes the design file, uses the haren companion, and does not start superpowers:writing-plans.
+- **Evaluate skill**: the review runs also when subagent-driven-development reviewed the task already.
+- **Companion on Cursor**: the visual-companion skill tells how to keep the server alive (`--foreground` with `block_until_ms: 0`).
+
 ## 1.9.10
 
 ### Fixed

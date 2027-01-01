@@ -67,6 +67,8 @@ If the companion runs already, `haren companion start` uses the same session aga
 
 **Windows, and hosts that stop background processes:** run `haren companion start --open --foreground` in a background shell (for example `run_in_background: true` on the Bash tool). The process must stay alive across turns.
 
+**Cursor:** Cursor can stop detached processes when the tool call ends. Run `haren companion start --open --foreground` with `block_until_ms: 0` on the Shell tool. Then run `haren companion status` to get the URL, `screen_dir` and `state_dir`.
+
 If the browser cannot reach the URL (remote or container setups), bind a different host:
 
 ```bash
@@ -151,6 +153,8 @@ The frame template gives these classes.
 
 **Multi-select:** add `data-multiselect` to the container. Each click then toggles one item.
 
+The user can also select with the keyboard: Tab to an option, then Enter or Space. The server records it as a click.
+
 ```html
 <div class="options" data-multiselect>
   <!-- same option markup -->
@@ -167,6 +171,8 @@ The frame template gives these classes.
   </div>
 </div>
 ```
+
+`.card-image` stacks its children from top to bottom, so a `.mock-nav` above a `.mock-content` fits in the card. A direct `img` or `svg` child stays centered.
 
 ### Mockup container
 

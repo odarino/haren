@@ -41,7 +41,7 @@ For each feature:
 1. Update feature status: `haren track feature <module> <feature> in-progress`
 2. Choose the path by task size (see "Fast path" below):
    - **Small task:** implement it directly in the main session with superpowers:test-driven-development
-   - **Other tasks:** delegate to superpowers:subagent-driven-development. Pass the full task description from tasks.md, the checklist section of the task and the design context from design.md. Ensure TDD discipline via superpowers:test-driven-development
+   - **Other tasks:** delegate to superpowers:subagent-driven-development. Pass the full task description from tasks.md, the checklist section of the task and the design context from design.md. Ensure TDD discipline via superpowers:test-driven-development. Follow "Haren rules over superpowers" below
 3. Before the code commit, go through the task's section in `checklist.md`. Tick an item (`- [x]`) only when you verified it in the code or in a test run. Do not tick from the design alone. If the code differs from the item, keep it unticked and add `— changed: {what and why}`. If an item does not apply or you cannot do it, keep it unticked and add `— skipped: {reason}`. Do not commit while an item is unticked without a reason. The main session ticks the items, also when a subagent wrote the code
 4. After implementation:
    - (a) Commit the code in each repo that the feature changed: `git -C <repo> commit` with a descriptive message. In the monorepo layout, make one code commit for all repo keys; see skill.md "Repos and Git"
@@ -80,6 +80,15 @@ The CLI counts the retries. Do not count them yourself. `haren exec` never merge
 ## Fast path
 
 A task is **small** when it changes about 30 lines or fewer, adds no new external dependency and has no schema migration. The plan marks a small module (see the plan skill). For a small task, skip superpowers:subagent-driven-development. Write the failing test, implement, verify and commit in the main session. TDD and the commit steps stay the same. If the user asks for the full path, use superpowers:subagent-driven-development for every task.
+
+## Haren rules over superpowers
+
+Superpowers 7 decides plan conflicts itself and goes on. In haren, these rules have priority:
+
+- **Blocked task or wrong plan:** if the spec does not answer the question, do not make a ruling. Run `haren track feature <module> <feature> blocked` and ask the user.
+- **Branch:** stay on `feat/{module-slug}`. Do not create another branch for the plan.
+- **Rulings and deferred minors:** copy every `Ruling:` and `minor (deferred)` line from the superpowers ledger to the task session log before the ledger is deleted.
+- **End of the work:** do not use superpowers:finishing-a-development-branch. Go on with step 3 of the Implementation Loop. The evaluate and release phases finish the branch.
 
 ## Session Log
 
