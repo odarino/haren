@@ -213,6 +213,98 @@ describe("companion helper logic", () => {
   });
 });
 
+describe("companion helper keyboard and ARIA", () => {
+  const source = readFileSync(join(import.meta.dir, "../../companion/helper.js"), "utf-8");
+  type Listener = (e: Record<string, unknown>) => void;
+
+  /** Just enough DOM for helper.js: elements with attributes, classes and one container. */
+  function load(tags: { tag: string; cls: string; choice: string }[], multiselect = false) {
+    const listeners: Record<string, Listener> = {};
+    const container: any = {
+      dataset: multiselect ? { multiselect: "" } : {},
+      querySelectorAll: () => els,
+    };
+    const els: any[] = tags.map(({ tag, cls, choice }) => {
+      const attrs: Record<string, string> = {};
+      const classes = new Set([cls]);
+      const native = ["BUTTON", "A", "INPUT", "SELECT", "TEXTAREA"].includes(tag);
+      const self: any = {
+        tagName: tag,
+        attrs,
+        clicks: 0,
+        dataset: { choice },
+        classList: {
+          add: (c: string) => classes.add(c),
+          remove: (c: string) => classes.delete(c),
+          contains: (c: string) => classes.has(c),
+          toggle: (c: string) => (classes.has(c) ? classes.delete(c) : classes.add(c)),
+        },
+        matches: () => native,
+        hasAttribute: (n: string) => n in attrs,
+        setAttribute: (n: string, v: string) => (attrs[n] = v),
+        closest: (s: string) => {
+          if (s === "[data-choice]") return self;
+          if (s === ".options") return container;
+          return native && s.startsWith("button") ? self : null;
+        },
+        click: () => self.clicks++,
+      };
+      return self;
+    });
+    const window: any = { location: { host: "x" } };
+    const document = {
+      querySelectorAll: () => els,
+      querySelector: () => null,
+      addEventListener: (n: string, f: Listener) => (listeners[n] = f),
+    };
+    class FakeWebSocket {}
+    new Function("window", "document", "WebSocket", source)(window, document, FakeWebSocket);
+    const press = (key: string, target: any, extra = {}) => {
+      let prevented = false;
+      listeners.keydown({ key, target, preventDefault: () => (prevented = true), ...extra });
+      return prevented;
+    };
+    return { els, window, press };
+  }
+  const option = (choice: string) => ({ tag: "DIV", cls: "option", choice });
+
+  it("makes non-native choices focusable buttons and leaves native ones alone", () => {
+    const { els } = load([option("a"), { tag: "BUTTON", cls: "pass", choice: "pass" }]);
+    expect(els[0].attrs).toEqual({ role: "button", tabindex: "0", "aria-pressed": "false" });
+    expect(els[1].attrs).toEqual({});
+  });
+
+  it("clicks on Enter and Space, once per press, without modifiers", () => {
+    const { els, press } = load([option("a")]);
+    expect(press("Enter", els[0])).toBe(false);
+    expect(press(" ", els[0])).toBe(true); // no page scroll
+    expect(els[0].clicks).toBe(2);
+    press("Enter", els[0], { repeat: true });
+    press("Enter", els[0], { ctrlKey: true });
+    press("x", els[0]);
+    expect(els[0].clicks).toBe(2);
+  });
+
+  it("does not click a native button twice", () => {
+    const { els, press } = load([{ tag: "BUTTON", cls: "pass", choice: "pass" }]);
+    press("Enter", els[0]);
+    expect(els[0].clicks).toBe(0);
+  });
+
+  it("keeps aria-pressed in step with the selection", () => {
+    const pressed = (els: any[]) => els.map((e) => e.attrs["aria-pressed"]);
+    const single = load([option("a"), option("b")]);
+    single.window.toggleSelect(single.els[0]);
+    single.window.toggleSelect(single.els[1]);
+    expect(pressed(single.els)).toEqual(["false", "true"]);
+    const multi = load([option("a"), option("b")], true);
+    multi.window.toggleSelect(multi.els[0]);
+    multi.window.toggleSelect(multi.els[1]);
+    multi.window.toggleSelect(multi.els[0]);
+    expect(pressed(multi.els)).toEqual(["false", "true"]);
+  });
+});
+
 describe("companion server click text", () => {
   it("truncates the click text to 200 characters", async () => {
     await setup();

@@ -130,4 +130,4 @@ The `task-{N}-{slug}-test-report.md` captures test execution output and coverage
 - Run all tests before writing the review
 - Be specific in failure reports — file paths, line numbers, expected vs actual
 - Do not rubber-stamp — your independence is the framework's quality guarantee
-- Delegate to superpowers:requesting-code-review for structured review process
+- Delegate to superpowers:requesting-code-review for structured review process. Do this also when superpowers:subagent-driven-development reviewed the task already: that review does not replace this phase
